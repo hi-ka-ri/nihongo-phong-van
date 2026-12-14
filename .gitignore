@@ -1,0 +1,13 @@
+# Keep large offline single-file HTML bundles and helper scripts local
+80_cau_phong_van_tieng_nhat.html
+80_cau_phong_van_mobile.html
+build_standalone.py
+build_mobile.py
+build_web.py
+generate_audio.py
+serve_mobile.py
+mo_tren_dien_thoai.bat
+styles.css
+app.js
+__pycache__/
+*.pyc
