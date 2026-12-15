@@ -630,39 +630,8 @@
 
   function renderDashboard() {
     const totalPhrases = ALL_PHRASES.length;
-    const heardCount = state.heard.size;
-    const pct = Math.round((heardCount / totalPhrases) * 100);
-    const quizAcc = quiz.total ? Math.round((quiz.score / quiz.total) * 100) : 0;
 
     dashView.innerHTML = `
-      <!-- Hero Profile Banner -->
-      <div class="dash-hero">
-        <div class="dash-hero-top">
-          <div>
-            <div class="dash-badge">🌸 Chào mừng trở lại • Luyện phỏng vấn Nhật Bản</div>
-            <h2>Chào Hikari! Sẵn sàng chinh phục kỳ thực tập IT nhé</h2>
-            <p class="dash-hero-sub">Chọn mục <strong>Tự giới thiệu</strong> hoặc một trong 8 chủ đề phỏng vấn bên dưới để bắt đầu luyện nghe.</p>
-          </div>
-          <div class="dash-mascot">${renderMascotSVG("cat", "内定")}</div>
-        </div>
-
-        <div class="dash-kpis">
-          <div class="kpi-card" id="kpiProgress">
-            <div class="kpi-val">${heardCount}/${totalPhrases}</div>
-            <div class="kpi-lbl">🎧 Đã luyện nghe (${pct}%)</div>
-            <div class="kpi-bar"><div class="kpi-bar-fill" style="width:${pct}%"></div></div>
-          </div>
-          <div class="kpi-card" id="kpiFav">
-            <div class="kpi-val">★ ${state.favorites.size}</div>
-            <div class="kpi-lbl">Câu đã đánh dấu lưu</div>
-          </div>
-          <div class="kpi-card" id="kpiQuiz">
-            <div class="kpi-val">${quiz.total ? quizAcc + "%" : "Mới"}</div>
-            <div class="kpi-lbl">🎯 Quiz (${quiz.score}/${quiz.total} • 🔥${quiz.best})</div>
-          </div>
-        </div>
-      </div>
-
       <!-- Quick Action Cards -->
       <div class="quick-actions">
         <button class="qa-card" id="qaIntro" type="button" style="border-color:#c7c9ff;background:#f7f7ff;">
@@ -711,10 +680,6 @@
         }).join("")}
       </div>
     `;
-
-    document.getElementById("kpiProgress").addEventListener("click", () => switchView("list", "all"));
-    document.getElementById("kpiFav").addEventListener("click", () => switchView("list", "fav"));
-    document.getElementById("kpiQuiz").addEventListener("click", () => switchView("quiz"));
 
     document.getElementById("qaIntro").addEventListener("click", () => switchView("intro"));
     document.getElementById("qaAuto").addEventListener("click", () => {
