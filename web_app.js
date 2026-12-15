@@ -1,9 +1,24 @@
 (() => {
-  // Direct MP3 streaming over HTTPS (instant load & 100% native on iOS Safari and Chrome)
+  // Support both direct HTTPS MP3 streaming (GitHub Pages) and embedded base64 Blob URLs (offline single HTML)
+  const blobUrlCache = new Map();
   function getAudioUrl(key) {
+    if (window.EMBEDDED_AUDIO && window.EMBEDDED_AUDIO[key]) {
+      if (blobUrlCache.has(key)) return blobUrlCache.get(key);
+      try {
+        const bin = atob(window.EMBEDDED_AUDIO[key]);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        const url = URL.createObjectURL(new Blob([bytes], { type: "audio/mpeg" }));
+        blobUrlCache.set(key, url);
+        return url;
+      } catch (_) {
+        return `data:audio/mpeg;base64,${window.EMBEDDED_AUDIO[key]}`;
+      }
+    }
     return `audio/${key}.mp3`;
   }
 
+  // Flatten all phrases (Phần 0 Self-Intro 6 sentences + Phần 1..8 80 sentences = 86 phrases)
   const ALL_PHRASES = [];
   INTERVIEW_SETS.forEach((set) => {
     set.phrases.forEach((p) => {
@@ -20,7 +35,10 @@
     });
   });
 
-  function renderMascotSVG(type = "cat", docLabel = "履歴書") {
+  // =========================================================================
+  // Kawaii Japanese Interview Character SVG Renderer
+  // =========================================================================
+  function renderMascotSVG(type = "cat", docLabel = "自己紹介") {
     if (type === "bunny") {
       return `
       <svg viewBox="0 0 100 100" aria-hidden="true">
@@ -37,8 +55,8 @@
         <path d="M31 73 Q50 67 69 73 L74 96 L26 96 Z" fill="#3c4352" stroke="#2d3340" stroke-width="2.2"/>
         <path d="M43 72 L50 85 L57 72 Z" fill="#fff"/>
         <path d="M48 74 L52 74 L51 86 L49 86 Z" fill="#e85d75"/>
-        <rect x="57" y="72" width="26" height="22" rx="3" fill="#fff8ec" stroke="#b38867" stroke-width="2"/>
-        <text x="70" y="86" text-anchor="middle" font-size="8" font-weight="800" fill="#4a3830">${docLabel.slice(0, 3)}</text>
+        <rect x="56" y="72" width="28" height="22" rx="3" fill="#fff8ec" stroke="#b38867" stroke-width="2"/>
+        <text x="70" y="86" text-anchor="middle" font-size="7.5" font-weight="800" fill="#4a3830">${docLabel.slice(0, 4)}</text>
       </svg>`;
     }
     return `
@@ -56,9 +74,9 @@
       <path d="M23 50 L31 51 M23 55 L31 54 M77 50 L69 51 M77 55 L69 54" stroke="#4a3830" stroke-width="1.8" stroke-linecap="round"/>
       <path d="M31 72 Q50 66 69 72 L74 96 L26 96 Z" fill="#3c4352" stroke="#2d3340" stroke-width="2.2"/>
       <path d="M43 71 L50 85 L57 71 Z" fill="#fff"/>
-      <path d="M48 73 L52 73 L51 85 L49 85 Z" fill="#e85d75"/>
-      <rect x="57" y="72" width="27" height="22" rx="3" fill="#fff8ec" stroke="#b38867" stroke-width="2"/>
-      <text x="70.5" y="86" text-anchor="middle" font-size="8" font-weight="800" fill="#4a3830">${docLabel.slice(0, 3)}</text>
+      <path d="M48 73 L52 73 L51 85 L49 85 Z" fill="#6366f1"/>
+      <rect x="56" y="72" width="28" height="22" rx="3" fill="#fff8ec" stroke="#b38867" stroke-width="2"/>
+      <text x="70" y="86" text-anchor="middle" font-size="7.5" font-weight="800" fill="#4a3830">${docLabel.slice(0, 4)}</text>
     </svg>`;
   }
 
@@ -70,131 +88,90 @@
     const suit = isMale ? "#333d4f" : "#3a3842";
     const suitStroke = "#25242b";
     const tieColor = isMale ? "#3f88c5" : "#e85d75";
-
-    // Expression variations by scene
     const isBowing = scene === "bow";
     const isThinking = scene === "question" || scene === "think_cloud";
-    const isHappy = !isThinking;
-
     const headTransform = isBowing ? 'transform="translate(0, 8) rotate(8 64 56)"' : "";
 
-    // Eyes
     const eyesSVG = isBowing
       ? `<path d="M52 57 Q56 53 60 57" fill="none" stroke="#3a2a24" stroke-width="2.6" stroke-linecap="round"/>
          <path d="M68 57 Q72 53 76 57" fill="none" stroke="#3a2a24" stroke-width="2.6" stroke-linecap="round"/>`
-      : isThinking
-      ? `<circle cx="56" cy="56" r="3.2" fill="#2c201b"/>
-         <circle cx="57" cy="54.8" r="1.1" fill="#fff"/>
-         <circle cx="72" cy="56" r="3.2" fill="#2c201b"/>
-         <circle cx="73" cy="54.8" r="1.1" fill="#fff"/>
-         <path d="M51 49 Q56 47 60 49" fill="none" stroke="${hair}" stroke-width="1.8" stroke-linecap="round"/>
-         <path d="M68 48 Q72 46 77 49" fill="none" stroke="${hair}" stroke-width="1.8" stroke-linecap="round"/>`
-      : `<circle cx="56" cy="56" r="3.3" fill="#2c201b"/>
-         <circle cx="57.2" cy="54.6" r="1.2" fill="#fff"/>
-         <circle cx="72" cy="56" r="3.3" fill="#2c201b"/>
-         <circle cx="73.2" cy="54.6" r="1.2" fill="#fff"/>`;
+      : `<circle cx="56" cy="56" r="3.2" fill="#2c201b"/><circle cx="57.1" cy="54.7" r="1.1" fill="#fff"/>
+         <circle cx="72" cy="56" r="3.2" fill="#2c201b"/><circle cx="73.1" cy="54.7" r="1.1" fill="#fff"/>`;
 
-    // Mouth
     const mouthSVG = isThinking
       ? `<path d="M61 66 Q64 64.5 67 66" fill="none" stroke="#a65b53" stroke-width="2.2" stroke-linecap="round"/>`
       : `<path d="M59 64.5 Q64 70 69 64.5" fill="none" stroke="#c85a62" stroke-width="2.4" stroke-linecap="round"/>`;
 
-    // Hair (Female bob vs Male neat cut)
     const hairBackSVG = isMale
       ? ""
       : `<path d="M38 56 C35 74 42 84 48 84 L80 84 C86 84 93 74 90 56 C90 36 80 26 64 26 C48 26 38 36 38 56 Z" fill="${hair}" stroke="#3f271d" stroke-width="2.2"/>`;
 
     const hairFrontSVG = isMale
-      ? `<path d="M40 53 C39 34 50 24 65 24 C81 24 90 35 88 53 C86 45 80 39 73 41 C69 37 62 36 55 41 C49 38 43 44 40 53 Z" fill="${hair}" stroke="#231b18" stroke-width="2.2" stroke-linejoin="round"/>
-         <path d="M52 38 L55 46 M64 36 L65 46 M75 38 L73 45" stroke="#231b18" stroke-width="1.7" stroke-linecap="round"/>`
+      ? `<path d="M40 53 C39 34 50 24 65 24 C81 24 90 35 88 53 C86 45 80 39 73 41 C69 37 62 36 55 41 C49 38 43 44 40 53 Z" fill="${hair}" stroke="#231b18" stroke-width="2.2" stroke-linejoin="round"/>`
       : `<path d="M41 52 C41 34 51 25 64 25 C77 25 87 34 87 52 C83 44 76 41 70 43 C66 39 59 40 55 44 C49 41 44 45 41 52 Z" fill="${hair}" stroke="#3f271d" stroke-width="2.2" stroke-linejoin="round"/>`;
 
-    // Background scene decor & foreground props per scene
     let bgDecor = "";
     let fgProps = "";
 
     switch (scene) {
       case "interview_desk":
-        bgDecor = `<circle cx="24" cy="24" r="10" fill="#fde3e8" opacity="0.7"/>`;
-        fgProps = `
-          <rect x="8" y="106" width="112" height="22" rx="4" fill="#d9b28c" stroke="#997352" stroke-width="2"/>
+        fgProps = `<rect x="8" y="106" width="112" height="22" rx="4" fill="#d9b28c" stroke="#997352" stroke-width="2"/>
           <rect x="44" y="101" width="32" height="12" rx="2" fill="#fff" stroke="#a69586" stroke-width="1.6"/>
           <circle cx="106" cy="86" r="11" fill="#465063" opacity="0.88"/>
           <path d="M92 106 C94 95 118 95 120 106 Z" fill="#465063" opacity="0.88"/>`;
         break;
       case "bow":
-        bgDecor = `
-          <path d="M22 30 L26 24 L30 30 M26 24 L26 35" stroke="#f29db0" stroke-width="2" stroke-linecap="round" fill="none"/>
-          <path d="M98 34 L103 28 M102 42 L109 39" stroke="#f29db0" stroke-width="2.2" stroke-linecap="round"/>`;
-        fgProps = `
-          <ellipse cx="52" cy="112" rx="7" ry="5" fill="${skin}" stroke="#a67c63" stroke-width="1.6"/>
+        bgDecor = `<path d="M98 34 L103 28 M102 42 L109 39" stroke="#f29db0" stroke-width="2.2" stroke-linecap="round"/>`;
+        fgProps = `<ellipse cx="52" cy="112" rx="7" ry="5" fill="${skin}" stroke="#a67c63" stroke-width="1.6"/>
           <ellipse cx="76" cy="112" rx="7" ry="5" fill="${skin}" stroke="#a67c63" stroke-width="1.6"/>`;
         break;
       case "study_desk":
-        bgDecor = `<rect x="16" y="18" width="22" height="16" rx="3" fill="#fff" stroke="#d9c6b4" stroke-width="1.6"/>
-                   <line x1="20" y1="24" x2="34" y2="24" stroke="#d9c6b4" stroke-width="1.5"/>
-                   <line x1="20" y1="29" x2="31" y2="29" stroke="#d9c6b4" stroke-width="1.5"/>`;
-        fgProps = `
-          <rect x="10" y="106" width="108" height="20" rx="4" fill="#d9b28c" stroke="#997352" stroke-width="2"/>
+        fgProps = `<rect x="10" y="106" width="108" height="20" rx="4" fill="#d9b28c" stroke="#997352" stroke-width="2"/>
           <rect x="38" y="99" width="44" height="14" rx="2" fill="#fff" stroke="#8f8072" stroke-width="1.6"/>
           <line x1="72" y1="95" x2="84" y2="105" stroke="#3f88c5" stroke-width="2.6" stroke-linecap="round"/>`;
         break;
       case "point_up":
         bgDecor = `<path d="M96 22 L99 14 L102 22 L110 25 L102 28 L99 36 L96 28 L88 25 Z" fill="#ffd25a" stroke="#d99a1e" stroke-width="1.4"/>`;
-        fgProps = `
-          <rect x="88" y="66" width="8" height="24" rx="4" fill="${skin}" stroke="#a67c63" stroke-width="1.8"/>
+        fgProps = `<rect x="88" y="66" width="8" height="24" rx="4" fill="${skin}" stroke="#a67c63" stroke-width="1.8"/>
           <circle cx="92" cy="91" r="7" fill="${skin}" stroke="#a67c63" stroke-width="1.8"/>`;
         break;
       case "question":
-        bgDecor = `
-          <circle cx="102" cy="30" r="15" fill="#e5f2ff" stroke="#85baf0" stroke-width="1.8"/>
+        bgDecor = `<circle cx="102" cy="30" r="15" fill="#e5f2ff" stroke="#85baf0" stroke-width="1.8"/>
           <text x="102" y="37" text-anchor="middle" font-size="20" font-weight="900" fill="#2c73b8">?</text>`;
         fgProps = `<circle cx="78" cy="79" r="6.5" fill="${skin}" stroke="#a67c63" stroke-width="1.7"/>`;
         break;
       case "chart_up":
-        bgDecor = `
-          <rect x="14" y="42" width="7" height="16" rx="2" fill="#9cd0f5"/>
+        bgDecor = `<rect x="14" y="42" width="7" height="16" rx="2" fill="#9cd0f5"/>
           <rect x="24" y="34" width="7" height="24" rx="2" fill="#63aee8"/>
           <rect x="34" y="24" width="7" height="34" rx="2" fill="#3b9d6e"/>
           <path d="M14 38 L26 28 L39 18" fill="none" stroke="#e85d75" stroke-width="2.4" stroke-linecap="round"/>`;
         break;
       case "determined":
-        bgDecor = `
-          <path d="M22 26 C22 21 29 21 29 26 C29 31 22 35 22 35 C22 35 15 31 15 26 C15 21 22 21 22 26 Z" fill="#f78da7"/>
+        bgDecor = `<path d="M22 26 C22 21 29 21 29 26 C29 31 22 35 22 35 C22 35 15 31 15 26 C15 21 22 21 22 26 Z" fill="#f78da7"/>
           <path d="M104 28 C104 23 111 23 111 28 C111 33 104 37 104 37 C104 37 97 33 97 28 C97 23 104 23 104 28 Z" fill="#f78da7"/>`;
-        fgProps = `
-          <circle cx="42" cy="96" r="7.5" fill="${skin}" stroke="#a67c63" stroke-width="1.8"/>
+        fgProps = `<circle cx="42" cy="96" r="7.5" fill="${skin}" stroke="#a67c63" stroke-width="1.8"/>
           <circle cx="86" cy="96" r="7.5" fill="${skin}" stroke="#a67c63" stroke-width="1.8"/>`;
         break;
       case "resume":
-        fgProps = `
-          <rect x="74" y="84" width="32" height="38" rx="4" fill="#fff" stroke="#7d6e63" stroke-width="2"/>
+        fgProps = `<rect x="74" y="84" width="32" height="38" rx="4" fill="#fff" stroke="#7d6e63" stroke-width="2"/>
           <rect x="82" y="80" width="16" height="6" rx="2" fill="#c9966b"/>
           <line x1="80" y1="95" x2="100" y2="95" stroke="#b9a99d" stroke-width="2"/>
-          <line x1="80" y1="102" x2="100" y2="102" stroke="#b9a99d" stroke-width="2"/>
-          <line x1="80" y1="109" x2="94" y2="109" stroke="#b9a99d" stroke-width="2"/>`;
+          <line x1="80" y1="103" x2="100" y2="103" stroke="#b9a99d" stroke-width="2"/>`;
         break;
       case "team":
-        bgDecor = `
-          <circle cx="22" cy="30" r="7" fill="#b8dcf7"/>
-          <path d="M13 46 C14 38 30 38 31 46 Z" fill="#b8dcf7"/>
-          <circle cx="104" cy="30" r="7" fill="#fbd2dc"/>
-          <path d="M95 46 C96 38 112 38 113 46 Z" fill="#fbd2dc"/>`;
+        bgDecor = `<circle cx="22" cy="30" r="7" fill="#b8dcf7"/><path d="M13 46 C14 38 30 38 31 46 Z" fill="#b8dcf7"/>
+          <circle cx="104" cy="30" r="7" fill="#fbd2dc"/><path d="M95 46 C96 38 112 38 113 46 Z" fill="#fbd2dc"/>`;
         fgProps = `<circle cx="32" cy="88" r="7" fill="${skin}" stroke="#a67c63" stroke-width="1.8"/>`;
         break;
       case "laptop":
-        fgProps = `
-          <rect x="10" y="114" width="108" height="14" rx="3" fill="#d9b28c" stroke="#997352" stroke-width="1.8"/>
+        fgProps = `<rect x="10" y="114" width="108" height="14" rx="3" fill="#d9b28c" stroke="#997352" stroke-width="1.8"/>
           <rect x="34" y="88" width="60" height="30" rx="4" fill="#dfe6ee" stroke="#5d6b7a" stroke-width="2"/>
-          <circle cx="64" cy="103" r="4" fill="#9fb0c2"/>`;
+          <circle cx="64" cy="103" r="4" fill="#6366f1" opacity="0.6"/>`;
         break;
       case "think_cloud":
-        bgDecor = `
-          <ellipse cx="101" cy="24" rx="18" ry="12" fill="#fff" stroke="#a8bad0" stroke-width="1.8"/>
+        bgDecor = `<ellipse cx="101" cy="24" rx="18" ry="12" fill="#fff" stroke="#a8bad0" stroke-width="1.8"/>
           <circle cx="88" cy="39" r="3.2" fill="#fff" stroke="#a8bad0" stroke-width="1.5"/>
-          <circle cx="96" cy="24" r="2" fill="#6b85a3"/>
-          <circle cx="102" cy="24" r="2" fill="#6b85a3"/>
-          <circle cx="108" cy="24" r="2" fill="#6b85a3"/>`;
+          <circle cx="96" cy="24" r="2" fill="#6b85a3"/><circle cx="102" cy="24" r="2" fill="#6b85a3"/><circle cx="108" cy="24" r="2" fill="#6b85a3"/>`;
         fgProps = `<circle cx="77" cy="79" r="6.5" fill="${skin}" stroke="#a67c63" stroke-width="1.7"/>`;
         break;
       case "wave_ask":
@@ -202,25 +179,18 @@
         fgProps = `<ellipse cx="29" cy="76" rx="7" ry="10" transform="rotate(-18 29 76)" fill="${skin}" stroke="#a67c63" stroke-width="1.8"/>`;
         break;
       case "calendar":
-        bgDecor = `
-          <rect x="12" y="18" width="28" height="26" rx="4" fill="#fff" stroke="#d47284" stroke-width="1.8"/>
-          <rect x="12" y="18" width="28" height="8" rx="3" fill="#e85d75"/>
-          <circle cx="20" cy="34" r="2.2" fill="#3f88c5"/>
-          <circle cx="27" cy="34" r="2.2" fill="#e85d75"/>
-          <circle cx="34" cy="34" r="2.2" fill="#3b9d6e"/>`;
+        bgDecor = `<rect x="12" y="18" width="28" height="26" rx="4" fill="#fff" stroke="#d47284" stroke-width="1.8"/>
+          <rect x="12" y="18" width="28" height="8" rx="3" fill="#e85d75"/>`;
         break;
       case "magnifier":
-        fgProps = `
-          <circle cx="96" cy="74" r="13" fill="#e5f5ff" fill-opacity="0.82" stroke="#4f657a" stroke-width="2.8"/>
+        fgProps = `<circle cx="96" cy="74" r="13" fill="#e5f5ff" fill-opacity="0.82" stroke="#4f657a" stroke-width="2.8"/>
           <line x1="87" y1="84" x2="77" y2="98" stroke="#4f657a" stroke-width="4" stroke-linecap="round"/>`;
         break;
       case "trophy_goal":
-        bgDecor = `
-          <path d="M18 18 L34 18 L32 31 C31 36 21 36 20 31 Z" fill="#ffd25a" stroke="#c98c1c" stroke-width="1.8"/>
-          <line x1="26" y1="35" x2="26" y2="42" stroke="#c98c1c" stroke-width="2.5"/>
-          <rect x="20" y="42" width="12" height="4" rx="1.5" fill="#c98c1c"/>`;
+        bgDecor = `<path d="M18 18 L34 18 L32 31 C31 36 21 36 20 31 Z" fill="#ffd25a" stroke="#c98c1c" stroke-width="1.8"/>
+          <line x1="26" y1="35" x2="26" y2="42" stroke="#c98c1c" stroke-width="2.5"/>`;
         break;
-      default: // introduce
+      default:
         bgDecor = `<path d="M22 28 L24 22 L26 28 L32 30 L26 32 L24 38 L22 32 L16 30 Z" fill="#ffd25a" opacity="0.9"/>`;
         fgProps = `<circle cx="64" cy="96" r="6.8" fill="${skin}" stroke="#a67c63" stroke-width="1.7"/>`;
         break;
@@ -229,30 +199,15 @@
     return `
     <svg viewBox="0 0 128 134" aria-hidden="true">
       ${bgDecor}
-      <!-- Body & Japanese Business Suit -->
       <path d="M28 132 C29 97 42 84 64 84 C86 84 99 97 100 132 Z" fill="${suit}" stroke="${suitStroke}" stroke-width="2.4"/>
-      <!-- White Shirt Collar -->
       <path d="M51 84 L64 110 L77 84 Z" fill="#ffffff" stroke="#d0d4dc" stroke-width="1.4"/>
-      ${
-        isMale
-          ? `<path d="M61 88 L67 88 L66 112 L64 116 L62 112 Z" fill="${tieColor}"/>`
-          : `<path d="M51 84 L58 96 L64 90 L70 96 L77 84" fill="none" stroke="#d5dbe5" stroke-width="1.6"/>
-             <circle cx="64" cy="95" r="2.2" fill="${tieColor}"/>`
-      }
-      <!-- Suit Lapels -->
-      <path d="M51 84 L45 99 L55 103 L64 112 L73 103 L83 99 L77 84" fill="none" stroke="${suitStroke}" stroke-width="2" stroke-linejoin="round"/>
-      <!-- Neck -->
+      ${isMale ? `<path d="M61 88 L67 88 L66 112 L64 116 L62 112 Z" fill="${tieColor}"/>` : `<circle cx="64" cy="95" r="2.4" fill="${tieColor}"/>`}
       <rect x="58" y="74" width="12" height="14" rx="5" fill="${skin}"/>
-
-      <!-- Head group -->
       <g ${headTransform}>
         ${hairBackSVG}
-        <!-- Ears -->
         <circle cx="41" cy="57" r="4.5" fill="${skin}" stroke="#d9b296" stroke-width="1.3"/>
         <circle cx="87" cy="57" r="4.5" fill="${skin}" stroke="#d9b296" stroke-width="1.3"/>
-        <!-- Face -->
         <ellipse cx="64" cy="55" rx="22" ry="23" fill="${skin}" stroke="#d9b296" stroke-width="1.6"/>
-        <!-- Cheeks -->
         <ellipse cx="49" cy="62" rx="4.2" ry="2.5" fill="#f79bb0" opacity="0.55"/>
         <ellipse cx="79" cy="62" rx="4.2" ry="2.5" fill="#f79bb0" opacity="0.55"/>
         ${eyesSVG}
@@ -263,11 +218,24 @@
     </svg>`;
   }
 
+  // Storage helpers
+  function loadSet(key) {
+    try { return new Set(JSON.parse(localStorage.getItem(key) || "[]")); } catch (_) { return new Set(); }
+  }
+  function saveSet(key, setObj) {
+    try { localStorage.setItem(key, JSON.stringify([...setObj])); } catch (_) {}
+  }
+  function loadQuizStats() {
+    try { return JSON.parse(localStorage.getItem("nihongo_quiz_v2") || '{"score":0,"total":0,"best":0}'); } catch (_) { return { score: 0, total: 0, best: 0 }; }
+  }
+  function saveQuizStats(q) {
+    try { localStorage.setItem("nihongo_quiz_v2", JSON.stringify({ score: q.score, total: q.total, best: q.best })); } catch (_) {}
+  }
 
-
+  const savedQ = loadQuizStats();
   const state = {
-    tab: 1,
-    view: "list",
+    view: "dashboard", // 'dashboard' | 'list' | 'flashcard' | 'quiz'
+    tab: 0, // 0..8, 'all', 'fav'
     search: "",
     speaker: "all",
     voice: "auto",
@@ -279,7 +247,8 @@
     showRomaji: true,
     showVi: true,
     showCtx: true,
-    favorites: new Set((() => { try { return JSON.parse(localStorage.getItem("nihongo_mobile_favs") || "[]"); } catch (_) { return []; } })()),
+    favorites: loadSet("nihongo_mobile_favs"),
+    heard: loadSet("nihongo_heard_v2"),
     list: [],
     idx: 0,
     playingId: null,
@@ -289,18 +258,26 @@
     fcReveal: true,
   };
 
-  const quiz = { score: 0, total: 0, streak: 0, current: null, answered: false };
-  // Use real DOM <audio> element for maximum iOS Safari compatibility
+  const quiz = { score: savedQ.score, total: savedQ.total, streak: 0, best: savedQ.best, current: null, answered: false };
   const audio = document.getElementById("globalAudio");
 
-  const drawerEl = document.getElementById("drawer");
-  const filterBtn = document.getElementById("filterBtn");
+  // DOM
+  const brandHomeBtn = document.getElementById("brandHomeBtn");
+  const quickSearchToggle = document.getElementById("quickSearchToggle");
+  const searchBarWrap = document.getElementById("searchBarWrap");
   const searchInput = document.getElementById("searchInput");
+  const filterBtn = document.getElementById("filterBtn");
+  const drawerEl = document.getElementById("drawer");
+  const tabsBar = document.getElementById("tabsBar");
   const tabsEl = document.getElementById("tabs");
+
+  const dashView = document.getElementById("dashView");
   const listView = document.getElementById("listView");
   const fcView = document.getElementById("fcView");
   const quizView = document.getElementById("quizView");
+
   const bannerEl = document.getElementById("banner");
+  const introFullMount = document.getElementById("introFullMount");
   const cardListEl = document.getElementById("cardList");
   const tipsEl = document.getElementById("tips");
 
@@ -327,11 +304,7 @@
     toastEl.textContent = msg;
     toastEl.classList.add("show");
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => toastEl.classList.remove("show"), 1800);
-  }
-
-  function saveFavs() {
-    try { localStorage.setItem("nihongo_mobile_favs", JSON.stringify([...state.favorites])); } catch (_) {}
+    toastTimer = setTimeout(() => toastEl.classList.remove("show"), 1900);
   }
 
   function getList() {
@@ -383,6 +356,38 @@
     window.speechSynthesis.speak(u);
   }
 
+  function playFullSelfIntro(genderOverride = "female", rate = state.speed) {
+    clearTimeout(state.timer);
+    audio.pause();
+    if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+
+    const key = `${genderOverride}/p0_full`;
+    const url = getAudioUrl(key);
+    state.playingId = "p0_full";
+    state.isPlaying = true;
+    state.autoPlay = false;
+
+    const gTxt = genderOverride === "male" ? "Nam (Keita)" : "Nữ (Nanami)";
+    miniSub.textContent = `Đang phát trọn bài Tự giới thiệu • ${gTxt} • ${rate}x`;
+    miniJp.textContent = "⭐ Hikari (PTIT): はじめまして。PTIT情報技術学部3年生のHikariと申します...";
+    btnPlay.textContent = "⏸";
+
+    const done = () => {
+      state.isPlaying = false;
+      btnPlay.textContent = "▶";
+      miniSub.textContent = `Đã xong bài Tự giới thiệu • ${gTxt}`;
+    };
+
+    audio.onloadedmetadata = () => { audio.defaultPlaybackRate = rate; audio.playbackRate = rate; };
+    audio.onended = done;
+    audio.onerror = () => speakFallback(SELF_INTRO_FULL.tts, rate, done);
+    audio.src = url;
+    audio.defaultPlaybackRate = rate;
+    audio.playbackRate = rate;
+    const pr = audio.play();
+    if (pr && pr.then) pr.then(() => { audio.playbackRate = rate; }).catch(() => speakFallback(SELF_INTRO_FULL.tts, rate, done));
+  }
+
   function playPhrase(p, opts = {}) {
     if (!p) return;
     const { rate = state.speed, genderOverride = null, isAuto = false } = opts;
@@ -397,6 +402,12 @@
     state.playingId = p.id;
     state.isPlaying = true;
     state.autoPlay = isAuto;
+
+    if (!state.heard.has(p.id)) {
+      state.heard.add(p.id);
+      saveSet("nihongo_heard_v2", state.heard);
+    }
+
     const foundIdx = state.list.findIndex((x) => x.id === p.id);
     if (foundIdx !== -1) state.idx = foundIdx;
 
@@ -425,37 +436,29 @@
         } else {
           state.autoPlay = false;
           toast("🎉 Đã phát xong danh sách!");
-          renderBanner();
+          if (state.view === "list") renderBanner();
         }
       }
     };
 
-    if (!url) {
-      speakFallback(p.tts || p.jp, rate, onDone);
-      return;
-    }
-
-    // iOS Safari resets playbackRate when src changes — apply on loadedmetadata & after play()
-    audio.onloadedmetadata = () => {
-      audio.defaultPlaybackRate = rate;
-      audio.playbackRate = rate;
-    };
+    audio.onloadedmetadata = () => { audio.defaultPlaybackRate = rate; audio.playbackRate = rate; };
     audio.onended = onDone;
     audio.onerror = () => speakFallback(p.tts || p.jp, rate, onDone);
     audio.src = url;
     audio.defaultPlaybackRate = rate;
     audio.playbackRate = rate;
-    const playPromise = audio.play();
-    if (playPromise && typeof playPromise.then === "function") {
-      playPromise
-        .then(() => { audio.playbackRate = rate; })
-        .catch(() => speakFallback(p.tts || p.jp, rate, onDone));
-    }
+    const pr = audio.play();
+    if (pr && pr.then) pr.then(() => { audio.playbackRate = rate; }).catch(() => speakFallback(p.tts || p.jp, rate, onDone));
   }
 
   function highlightPlaying() {
-    document.querySelectorAll(".m-card").forEach((c) => {
-      c.classList.toggle("playing", c.dataset.id === state.playingId && state.isPlaying);
+    document.querySelectorAll(".p-card").forEach((c) => {
+      const isNow = c.dataset.id === state.playingId && state.isPlaying;
+      c.classList.toggle("playing", isNow);
+      if (state.heard.has(c.dataset.id) && !c.querySelector(".c-heard")) {
+        const badges = c.querySelector(".card-badges");
+        if (badges) badges.insertAdjacentHTML("beforeend", `<span class="c-heard">✓ Đã nghe</span>`);
+      }
     });
   }
 
@@ -465,22 +468,201 @@
     const active = p || ALL_PHRASES.find((x) => x.id === state.playingId);
     if (active) {
       const gTxt = (g || resolveGender(active)) === "male" ? "Nam" : "Nữ";
+      const prefix = active.setId === 0 ? "Tự giới thiệu" : `P${active.setId}`;
       miniSub.textContent = `${state.autoPlay ? "Tự động" : state.isPlaying ? "Đang phát" : "Tạm dừng"} • ${gTxt} • ${rate || state.speed}x`;
-      miniJp.textContent = `P${active.setId}#${active.num}: ${active.jp}`;
+      miniJp.textContent = `${prefix} #${active.num}: ${active.jp}`;
     }
   }
 
+  function switchView(viewName, tabOverride = null) {
+    if (viewName === "quiz") stopAudio(true);
+    state.view = viewName;
+    if (tabOverride !== null) {
+      state.tab = tabOverride;
+      state.idx = 0;
+    }
+    document.querySelectorAll(".nav-btn").forEach((b) => b.classList.toggle("active", b.dataset.view === viewName));
+    renderAll();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  // =========================================================================
+  // 1. RENDER REDESIGNED DASHBOARD
+  // =========================================================================
+  function renderSelfIntroCardHTML(showGoToBtn = true) {
+    return `
+    <div class="intro-spotlight">
+      <div class="spotlight-head">
+        <div>
+          <span class="spotlight-tag">⭐ BÀI GIỚI THIỆU BẢN THÂN • 自己紹介</span>
+          <h3>Hikari — Sinh viên năm 3 CNTT PTIT</h3>
+        </div>
+      </div>
+
+      <div class="skill-tags">
+        <span class="skill-pill">🎓 PTIT 情報技術学部 3年生</span>
+        <span class="skill-pill">💻 Java • C++ • Python</span>
+        <span class="skill-pill">🤝 Teamwork & 好奇心</span>
+        <span class="skill-pill">🚀 IT Internship</span>
+      </div>
+
+      <div class="intro-preview-box">
+        <div class="intro-preview-jp">${SELF_INTRO_FULL.ruby}</div>
+        <div class="intro-preview-hira"><span class="hira-tag">ひらがな</span>${SELF_INTRO_FULL.hira}</div>
+        <div class="intro-preview-vi">${SELF_INTRO_FULL.vi}</div>
+      </div>
+
+      <div class="spotlight-actions">
+        <button class="sp-btn primary js-intro-female" type="button">🔊 Nghe trọn bài (Nữ)</button>
+        <button class="sp-btn rose js-intro-male" type="button">👨 Nghe trọn bài (Nam)</button>
+        <button class="sp-btn soft js-intro-slow" type="button">🐢 Nghe chậm 0.7x</button>
+        ${showGoToBtn ? `<button class="sp-btn outline js-intro-split" type="button">📖 Luyện tách 6 câu →</button>` : `<button class="sp-btn outline js-intro-auto" type="button">▶ Phát từng câu (6)</button>`}
+      </div>
+    </div>`;
+  }
+
+  function bindSelfIntroButtons(container) {
+    const f = container.querySelector(".js-intro-female");
+    const m = container.querySelector(".js-intro-male");
+    const s = container.querySelector(".js-intro-slow");
+    const sp = container.querySelector(".js-intro-split");
+    const au = container.querySelector(".js-intro-auto");
+    if (f) f.addEventListener("click", () => playFullSelfIntro("female", state.speed));
+    if (m) m.addEventListener("click", () => playFullSelfIntro("male", state.speed));
+    if (s) s.addEventListener("click", () => playFullSelfIntro(state.voice === "male" ? "male" : "female", 0.7));
+    if (sp) sp.addEventListener("click", () => switchView("list", 0));
+    if (au) au.addEventListener("click", () => {
+      state.list = getList();
+      if (state.list.length) playPhrase(state.list[0], { isAuto: true });
+    });
+  }
+
+  function renderDashboard() {
+    const totalPhrases = ALL_PHRASES.length;
+    const heardCount = state.heard.size;
+    const pct = Math.round((heardCount / totalPhrases) * 100);
+    const quizAcc = quiz.total ? Math.round((quiz.score / quiz.total) * 100) : 0;
+
+    dashView.innerHTML = `
+      <!-- Hero Profile Banner -->
+      <div class="dash-hero">
+        <div class="dash-hero-top">
+          <div>
+            <div class="dash-badge">🌸 Chào mừng trở lại • Luyện phỏng vấn Nhật Bản</div>
+            <h2>Chào Hikari! Sẵn sàng chinh phục kỳ thực tập IT nhé</h2>
+            <p class="dash-hero-sub">Bao gồm bài Giới thiệu bản thân PTIT (6 câu + trọn bài) và 80 mẫu câu giao tiếp phỏng vấn có âm thanh bản xứ.</p>
+          </div>
+          <div class="dash-mascot">${renderMascotSVG("cat", "内定")}</div>
+        </div>
+
+        <div class="dash-kpis">
+          <div class="kpi-card" id="kpiProgress">
+            <div class="kpi-val">${heardCount}/${totalPhrases}</div>
+            <div class="kpi-lbl">🎧 Đã luyện nghe (${pct}%)</div>
+            <div class="kpi-bar"><div class="kpi-bar-fill" style="width:${pct}%"></div></div>
+          </div>
+          <div class="kpi-card" id="kpiFav">
+            <div class="kpi-val">★ ${state.favorites.size}</div>
+            <div class="kpi-lbl">Câu đã đánh dấu lưu</div>
+          </div>
+          <div class="kpi-card" id="kpiQuiz">
+            <div class="kpi-val">${quiz.total ? quizAcc + "%" : "Mới"}</div>
+            <div class="kpi-lbl">🎯 Quiz (${quiz.score}/${quiz.total} • 🔥${quiz.best})</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Featured Self-Introduction Spotlight -->
+      ${renderSelfIntroCardHTML(true)}
+
+      <!-- Quick Action Cards -->
+      <div class="quick-actions">
+        <button class="qa-card" id="qaAuto" type="button">
+          <div class="qa-ico" style="background:#fdecef;">🎧</div>
+          <div><div class="qa-title">Nghe thụ động</div><div class="qa-sub">Phát liên tục toàn bộ</div></div>
+        </button>
+        <button class="qa-card" id="qaFc" type="button">
+          <div class="qa-ico" style="background:#eef0ff;">🃏</div>
+          <div><div class="qa-title">Thẻ vuốt</div><div class="qa-sub">Ôn nhanh trên điện thoại</div></div>
+        </button>
+        <button class="qa-card" id="qaQuiz" type="button">
+          <div class="qa-ico" style="background:#ebf9f2;">🎯</div>
+          <div><div class="qa-title">Kiểm tra nghe</div><div class="qa-sub">Trắc nghiệm 4 đáp án</div></div>
+        </button>
+        <button class="qa-card" id="qaFav" type="button">
+          <div class="qa-ico" style="background:#fff7db;">★</div>
+          <div><div class="qa-title">Câu đã lưu</div><div class="qa-sub">${state.favorites.size} câu cần ôn kỹ</div></div>
+        </button>
+      </div>
+
+      <!-- 9 Study Modules Grid -->
+      <div class="section-heading">
+        <h3>📚 Lộ trình 9 chủ đề phỏng vấn</h3>
+        <span>${totalPhrases} mẫu câu</span>
+      </div>
+
+      <div class="topic-grid">
+        ${INTERVIEW_SETS.map((s) => {
+          const setHeard = s.phrases.filter((p) => state.heard.has(`p${s.id}_${String(p.num).padStart(2, "0")}`)).length;
+          const setPct = Math.round((setHeard / s.phrases.length) * 100);
+          const badgeTxt = s.id === 0 ? "⭐ Tự giới thiệu" : `Phần ${s.id}`;
+          return `
+          <button class="topic-card ${s.featured ? "featured" : ""}" data-set="${s.id}" type="button">
+            <div>
+              <div class="topic-top">
+                <span class="topic-num" style="background:${s.color}">${badgeTxt}</span>
+                <span class="topic-count">${setHeard}/${s.phrases.length} câu</span>
+              </div>
+              <div class="topic-title" style="margin-top:8px;">${s.title.replace(/^Phần \d+:\s*/, "")}</div>
+              <div class="topic-desc" style="margin-top:3px;">${s.subtitle}</div>
+            </div>
+            <div class="topic-prog-bar">
+              <div class="topic-prog-fill" style="width:${setPct}%;background:${s.color};"></div>
+            </div>
+          </button>`;
+        }).join("")}
+      </div>
+    `;
+
+    bindSelfIntroButtons(dashView);
+
+    document.getElementById("kpiProgress").addEventListener("click", () => switchView("list", "all"));
+    document.getElementById("kpiFav").addEventListener("click", () => switchView("list", "fav"));
+    document.getElementById("kpiQuiz").addEventListener("click", () => switchView("quiz"));
+
+    document.getElementById("qaAuto").addEventListener("click", () => {
+      switchView("list", "all");
+      if (state.list.length) playPhrase(state.list[0], { isAuto: true });
+    });
+    document.getElementById("qaFc").addEventListener("click", () => switchView("flashcard", 0));
+    document.getElementById("qaQuiz").addEventListener("click", () => switchView("quiz"));
+    document.getElementById("qaFav").addEventListener("click", () => switchView("list", "fav"));
+
+    dashView.querySelectorAll(".topic-card").forEach((card) => {
+      card.addEventListener("click", () => switchView("list", Number(card.dataset.set)));
+    });
+  }
+
+  // =========================================================================
+  // 2. RENDER TABS & STUDY LIST
+  // =========================================================================
   function renderTabs() {
     const items = [
-      ...INTERVIEW_SETS.map((s) => ({ k: s.id, label: `Phần ${s.id}`, c: s.color })),
-      { k: "all", label: `Tất cả (80)`, c: "#333" },
+      ...INTERVIEW_SETS.map((s) => ({
+        k: s.id,
+        label: s.id === 0 ? "⭐ Tự giới thiệu" : `Phần ${s.id}`,
+        c: s.color,
+        featured: s.id === 0,
+      })),
+      { k: "all", label: `Tất cả (${ALL_PHRASES.length})`, c: "#1f2433" },
       { k: "fav", label: `★ Lưu (${state.favorites.size})`, c: "#e6a700" },
     ];
     tabsEl.innerHTML = items.map((t) => `
-      <button class="m-tab ${state.tab === t.k ? "active" : ""}" data-k="${t.k}" type="button">
-        <span class="m-dot" style="background:${t.c}"></span>${t.label}
+      <button class="set-tab ${t.featured ? "featured-tab" : ""} ${state.tab === t.k ? "active" : ""}" data-k="${t.k}" type="button">
+        <span class="tab-dot" style="background:${t.c}"></span>${t.label}
       </button>`).join("");
-    tabsEl.querySelectorAll(".m-tab").forEach((b) => {
+
+    tabsEl.querySelectorAll(".set-tab").forEach((b) => {
       b.addEventListener("click", () => {
         const v = b.dataset.k;
         state.tab = v === "all" || v === "fav" ? v : Number(v);
@@ -500,7 +682,7 @@
 
     if (state.tab === "fav") {
       title = `Các câu đã lưu (${count})`;
-      sub = "Ôn tập nhanh những câu bạn đánh dấu ★";
+      sub = "Ôn tập nhanh những câu bạn đã đánh dấu ★";
       color = "#e6a700";
       mascot = "bunny";
     } else if (typeof state.tab === "number") {
@@ -514,11 +696,11 @@
 
     bannerEl.style.borderLeftColor = color;
     bannerEl.innerHTML = `
-      <div class="m-mascot">${renderMascotSVG(mascot, doc)}</div>
-      <div class="m-banner-info">
+      <div class="banner-mascot">${renderMascotSVG(mascot, doc)}</div>
+      <div class="banner-info">
         <h2>${title}</h2>
         <p>${sub}</p>
-        <button class="m-play-all-btn" id="playAllBtn" type="button">
+        <button class="play-all-btn" id="playAllBtn" type="button">
           ${state.autoPlay && state.isPlaying ? "⏹ Dừng phát tự động" : `▶ Nghe liên tục (${count} câu)`}
         </button>
       </div>
@@ -537,88 +719,101 @@
 
   function renderList() {
     renderBanner();
+
+    // Show Full Continuous Speech card at the top of Phần 0 (Giới thiệu bản thân)
+    if (state.tab === 0 && !state.search.trim()) {
+      introFullMount.innerHTML = renderSelfIntroCardHTML(false);
+      bindSelfIntroButtons(introFullMount);
+    } else {
+      introFullMount.innerHTML = "";
+    }
+
     if (!state.list.length) {
-      cardListEl.innerHTML = `<div class="m-tips" style="text-align:center;color:var(--muted);">Không có mẫu câu phù hợp. Thử đổi bộ lọc nhé!</div>`;
+      cardListEl.innerHTML = `<div class="tips-box" style="grid-column:1/-1;text-align:center;color:var(--muted);">Không có mẫu câu phù hợp. Thử đổi bộ lọc hoặc từ khóa tìm kiếm nhé!</div>`;
       tipsEl.innerHTML = "";
       return;
     }
 
     cardListEl.innerHTML = state.list.map((p) => {
       const fav = state.favorites.has(p.id);
+      const heard = state.heard.has(p.id);
       const playing = state.playingId === p.id && state.isPlaying;
       const spTxt = p.speaker === "candidate" ? "👤 Ứng viên" : "💼 Nhà tuyển dụng";
+      const setLabel = p.setId === 0 ? "Tự giới thiệu" : `P${p.setId}`;
       return `
-      <article class="m-card ${playing ? "playing" : ""}" data-id="${p.id}">
-        <div class="m-card-top">
-          <div class="m-badges">
-            <span class="m-num" style="background:${p.setColor}">${p.num}</span>
-            ${typeof state.tab !== "number" ? `<span style="font-size:0.72rem;font-weight:700;color:var(--muted);">P${p.setId}</span>` : ""}
-            <span class="m-speaker ${p.speaker}">${spTxt}</span>
+      <article class="p-card ${playing ? "playing" : ""}" data-id="${p.id}">
+        <div>
+          <div class="card-top">
+            <div class="card-badges">
+              <span class="c-num" style="background:${p.setColor}">${p.num}</span>
+              ${typeof state.tab !== "number" ? `<span style="font-size:0.72rem;font-weight:700;color:var(--muted);">${setLabel}</span>` : ""}
+              <span class="c-speaker ${p.speaker}">${spTxt}</span>
+              ${heard ? `<span class="c-heard">✓ Đã nghe</span>` : ""}
+            </div>
+            <button class="fav-btn ${fav ? "active" : ""}" data-id="${p.id}" type="button">${fav ? "★" : "☆"}</button>
           </div>
-          <button class="m-fav-btn ${fav ? "active" : ""}" data-id="${p.id}" type="button">${fav ? "★" : "☆"}</button>
+
+          <div class="card-body">
+            <div class="scene-art ${p.gender === "male" ? "male" : ""}">
+              ${renderCharacterSceneSVG(p)}
+              <span class="prop-ico">${p.prop || "🌸"}</span>
+            </div>
+            <div>
+              <div class="jp-txt">${p.ruby}</div>
+              <div class="hira-pill"><span class="hira-tag">ひらがな</span>${p.hira}</div>
+              <div class="romaji-txt">(${p.romaji})</div>
+              <div class="vi-txt">${p.vi}</div>
+            </div>
+          </div>
+
+          <div class="ctx-box"><strong>📌 Ngữ cảnh:</strong> ${p.context}</div>
         </div>
 
-        <div class="m-card-body">
-          <div class="m-scene ${p.gender === "male" ? "male" : ""}">
-            ${renderCharacterSceneSVG(p)}
-            <span class="m-prop">${p.prop || "🌸"}</span>
-          </div>
-          <div>
-            <div class="m-jp">${p.ruby}</div>
-            <div class="m-hira"><span class="m-hira-tag">ひらがな</span>${p.hira}</div>
-            <div class="m-romaji">(${p.romaji})</div>
-            <div class="m-vi">${p.vi}</div>
-          </div>
-        </div>
-
-        <div class="m-ctx"><strong>📌 Ngữ cảnh:</strong> ${p.context}</div>
-
-        <div class="m-actions">
-          <button class="m-btn-play" data-id="${p.id}" type="button">🔊 Nghe</button>
-          <button class="m-btn-slow" data-id="${p.id}" type="button">🐢 0.7x</button>
-          <button class="m-btn-voice" data-id="${p.id}" data-g="female" type="button" title="Giọng Nữ">👩</button>
-          <button class="m-btn-voice" data-id="${p.id}" data-g="male" type="button" title="Giọng Nam">👨</button>
+        <div class="card-actions">
+          <button class="btn-play" data-id="${p.id}" type="button">🔊 Nghe</button>
+          <button class="btn-slow" data-id="${p.id}" type="button">🐢 0.7x</button>
+          <button class="btn-voice" data-id="${p.id}" data-g="female" type="button" title="Giọng Nữ">👩</button>
+          <button class="btn-voice" data-id="${p.id}" data-g="male" type="button" title="Giọng Nam">👨</button>
         </div>
       </article>`;
     }).join("");
 
-    cardListEl.querySelectorAll(".m-card").forEach((c) => {
+    cardListEl.querySelectorAll(".p-card").forEach((c) => {
       c.addEventListener("click", (e) => {
         if (e.target.closest("button")) return;
         c.classList.toggle("revealed");
-        const p = state.list.find((x) => x.id === c.dataset.id);
-        playPhrase(p, { isAuto: false });
+        playPhrase(state.list.find((x) => x.id === c.dataset.id), { isAuto: false });
       });
     });
 
-    cardListEl.querySelectorAll(".m-btn-play").forEach((b) => {
+    cardListEl.querySelectorAll(".btn-play").forEach((b) => {
       b.addEventListener("click", (e) => {
         e.stopPropagation();
         playPhrase(state.list.find((x) => x.id === b.dataset.id), { isAuto: false });
       });
     });
 
-    cardListEl.querySelectorAll(".m-btn-slow").forEach((b) => {
+    cardListEl.querySelectorAll(".btn-slow").forEach((b) => {
       b.addEventListener("click", (e) => {
         e.stopPropagation();
         playPhrase(state.list.find((x) => x.id === b.dataset.id), { rate: 0.7, isAuto: false });
       });
     });
 
-    cardListEl.querySelectorAll(".m-btn-voice").forEach((b) => {
+    cardListEl.querySelectorAll(".btn-voice").forEach((b) => {
       b.addEventListener("click", (e) => {
         e.stopPropagation();
         playPhrase(state.list.find((x) => x.id === b.dataset.id), { genderOverride: b.dataset.g, isAuto: false });
       });
     });
 
-    cardListEl.querySelectorAll(".m-fav-btn").forEach((b) => {
+    cardListEl.querySelectorAll(".fav-btn").forEach((b) => {
       b.addEventListener("click", (e) => {
         e.stopPropagation();
         const id = b.dataset.id;
         if (state.favorites.has(id)) { state.favorites.delete(id); toast("Đã bỏ lưu"); }
         else { state.favorites.add(id); toast("★ Đã lưu câu này"); }
-        saveFavs();
+        saveSet("nihongo_mobile_favs", state.favorites);
         renderAll();
       });
     });
@@ -626,8 +821,8 @@
     if (typeof state.tab === "number") {
       const s = INTERVIEW_SETS.find((x) => x.id === state.tab);
       tipsEl.innerHTML = `
-        <div class="m-tips">
-          <h3>💡 Mẹo nhỏ phỏng vấn (Phần ${s.id})</h3>
+        <div class="tips-box">
+          <h3>💡 Mẹo nhỏ phỏng vấn (${s.id === 0 ? "Giới thiệu bản thân" : "Phần " + s.id})</h3>
           <ul>${s.tips.map((t) => `<li>${t}</li>`).join("")}</ul>
           <div style="margin-top:10px;padding-top:8px;border-top:1px dashed var(--border);font-size:0.84rem;">
             <strong style="color:var(--primary-dark);">🌸 ${s.cheer.jp}</strong> (${s.cheer.hira}) — ${s.cheer.vi}
@@ -638,94 +833,83 @@
     }
   }
 
+  // =========================================================================
+  // 3. SWIPEABLE FLASHCARD VIEW
+  // =========================================================================
   function renderFlashcard() {
     if (!state.list.length) {
-      fcView.innerHTML = `<div class="m-tips" style="text-align:center;">Không có thẻ nào trong bộ lọc hiện tại.</div>`;
+      fcView.innerHTML = `<div class="tips-box" style="text-align:center;">Không có thẻ nào trong bộ lọc hiện tại.</div>`;
       return;
     }
     if (state.idx >= state.list.length) state.idx = 0;
     const p = state.list[state.idx];
     const fav = state.favorites.has(p.id);
     const spTxt = p.speaker === "candidate" ? "👤 Ứng viên nói" : "💼 Nhà tuyển dụng hỏi";
+    const setTxt = p.setId === 0 ? "Tự giới thiệu" : `Phần ${p.setId}`;
 
     fcView.innerHTML = `
       <div class="fc-wrap">
         <div class="fc-progress">
-          <span>🃏 Thẻ ${state.idx + 1} / ${state.list.length} (Phần ${p.setId} #${p.num})</span>
+          <span>🃏 Thẻ ${state.idx + 1} / ${state.list.length} (${setTxt} #${p.num})</span>
           <span>👈 Vuốt trái / phải 👉</span>
         </div>
 
         <div class="fc-card" id="fcCard">
-          <div class="m-card-top">
-            <span class="m-speaker ${p.speaker}">${spTxt}</span>
-            <button class="m-fav-btn ${fav ? "active" : ""}" id="fcFav" type="button">${fav ? "★" : "☆"}</button>
+          <div class="card-top">
+            <span class="c-speaker ${p.speaker}">${spTxt}</span>
+            <button class="fav-btn ${fav ? "active" : ""}" id="fcFav" type="button">${fav ? "★" : "☆"}</button>
           </div>
 
-          <div class="fc-scene-center ${p.gender === "male" ? "male" : ""}">
+          <div class="fc-scene ${p.gender === "male" ? "male" : ""}">
             ${renderCharacterSceneSVG(p)}
-            <span class="m-prop">${p.prop || "🌸"}</span>
+            <span class="prop-ico">${p.prop || "🌸"}</span>
           </div>
 
           <div class="fc-jp">${p.ruby}</div>
-          <div class="m-hira" style="text-align:center;"><span class="m-hira-tag">ひらがな</span>${p.hira}</div>
+          <div class="hira-pill" style="text-align:center;"><span class="hira-tag">ひらがな</span>${p.hira}</div>
 
-          <div class="fc-reveal-box ${state.fcReveal ? "" : "hidden"}" id="fcRevealBox">
-            <div class="m-romaji" style="text-align:center;">(${p.romaji})</div>
-            <div class="m-vi" style="text-align:center;font-size:1rem;margin-top:4px;">${p.vi}</div>
-            <div class="m-ctx"><strong>📌 Ngữ cảnh:</strong> ${p.context}</div>
+          <div class="fc-reveal ${state.fcReveal ? "" : "hidden"}">
+            <div class="romaji-txt" style="text-align:center;">(${p.romaji})</div>
+            <div class="vi-txt" style="text-align:center;font-size:1rem;margin-top:4px;">${p.vi}</div>
+            <div class="ctx-box"><strong>📌 Ngữ cảnh:</strong> ${p.context}</div>
           </div>
 
           <div class="fc-audio-row">
-            <button class="m-btn-play fc-big-btn" id="fcPlay" type="button">🔊 Nghe chuẩn</button>
-            <button class="m-btn-slow fc-big-btn" id="fcSlow" type="button">🐢 Nghe chậm</button>
+            <button class="btn-play fc-big" id="fcPlay" type="button">🔊 Nghe chuẩn</button>
+            <button class="btn-slow fc-big" id="fcSlow" type="button">🐢 Nghe chậm</button>
           </div>
         </div>
 
-        <div class="fc-nav-row">
-          <button class="fc-nav-btn" id="fcPrev" type="button">← Thẻ trước</button>
-          <button class="fc-nav-btn" id="fcToggle" type="button">${state.fcReveal ? "🙈 Ẩn nghĩa" : "👁 Hiện nghĩa"}</button>
-          <button class="fc-nav-btn" id="fcNext" type="button">Thẻ sau →</button>
+        <div class="fc-nav">
+          <button class="fc-nbtn" id="fcPrev" type="button">← Thẻ trước</button>
+          <button class="fc-nbtn" id="fcToggle" type="button">${state.fcReveal ? "🙈 Ẩn nghĩa" : "👁 Hiện nghĩa"}</button>
+          <button class="fc-nbtn" id="fcNext" type="button">Thẻ sau →</button>
         </div>
       </div>
     `;
 
     document.getElementById("fcPlay").addEventListener("click", () => playPhrase(p, { isAuto: false }));
     document.getElementById("fcSlow").addEventListener("click", () => playPhrase(p, { rate: 0.7, isAuto: false }));
-    document.getElementById("fcToggle").addEventListener("click", () => {
-      state.fcReveal = !state.fcReveal;
-      renderFlashcard();
-    });
+    document.getElementById("fcToggle").addEventListener("click", () => { state.fcReveal = !state.fcReveal; renderFlashcard(); });
     document.getElementById("fcFav").addEventListener("click", () => {
       if (state.favorites.has(p.id)) state.favorites.delete(p.id);
       else state.favorites.add(p.id);
-      saveFavs();
+      saveSet("nihongo_mobile_favs", state.favorites);
       renderTabs();
       renderFlashcard();
     });
 
-    const goPrev = () => {
-      state.idx = state.idx > 0 ? state.idx - 1 : state.list.length - 1;
-      renderFlashcard();
-      playPhrase(state.list[state.idx], { isAuto: false });
-    };
-    const goNext = () => {
-      state.idx = (state.idx + 1) % state.list.length;
-      renderFlashcard();
-      playPhrase(state.list[state.idx], { isAuto: false });
-    };
-
+    const goPrev = () => { state.idx = state.idx > 0 ? state.idx - 1 : state.list.length - 1; renderFlashcard(); playPhrase(state.list[state.idx], { isAuto: false }); };
+    const goNext = () => { state.idx = (state.idx + 1) % state.list.length; renderFlashcard(); playPhrase(state.list[state.idx], { isAuto: false }); };
     document.getElementById("fcPrev").addEventListener("click", goPrev);
     document.getElementById("fcNext").addEventListener("click", goNext);
 
     const fcCard = document.getElementById("fcCard");
-    let startX = 0, startY = 0;
-    fcCard.addEventListener("touchstart", (e) => {
-      startX = e.changedTouches[0].screenX;
-      startY = e.changedTouches[0].screenY;
-    }, { passive: true });
+    let sx = 0, sy = 0;
+    fcCard.addEventListener("touchstart", (e) => { sx = e.changedTouches[0].screenX; sy = e.changedTouches[0].screenY; }, { passive: true });
     fcCard.addEventListener("touchend", (e) => {
-      const dx = e.changedTouches[0].screenX - startX;
-      const dy = e.changedTouches[0].screenY - startY;
+      const dx = e.changedTouches[0].screenX - sx;
+      const dy = e.changedTouches[0].screenY - sy;
       if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.4) {
         if (dx < 0) goNext();
         else goPrev();
@@ -733,6 +917,9 @@
     }, { passive: true });
   }
 
+  // =========================================================================
+  // 4. LISTENING QUIZ VIEW
+  // =========================================================================
   function renderQuiz() {
     const pool = state.list.length >= 4 ? state.list : ALL_PHRASES;
     const target = pool[Math.floor(Math.random() * pool.length)];
@@ -747,65 +934,67 @@
     quiz.answered = false;
 
     quizView.innerHTML = `
-      <div class="mq-box">
-        <div class="mq-stats">
+      <div class="quiz-box">
+        <div class="quiz-stats">
           <span>🎯 Đúng: ${quiz.score}/${quiz.total}</span>
-          <span>🔥 Chuỗi: ${quiz.streak}</span>
+          <span>🔥 Chuỗi: ${quiz.streak} (Cao nhất: ${quiz.best})</span>
         </div>
 
-        <div class="mq-audio">
-          <button class="mq-play" id="mqPlay" type="button">🔊</button>
+        <div class="quiz-audio">
+          <button class="quiz-play" id="qPlay" type="button">🔊</button>
           <div style="display:flex;justify-content:center;gap:8px;">
-            <button class="m-btn-slow" id="mqSlow" type="button" style="padding:0 12px;">🐢 Nghe chậm</button>
-            <button class="m-btn-voice" id="mqShow" type="button" style="padding:0 12px;font-size:0.8rem;">👁 Hiện chữ</button>
+            <button class="btn-slow" id="qSlow" type="button" style="padding:0 12px;">🐢 Nghe chậm</button>
+            <button class="btn-voice" id="qShow" type="button" style="padding:0 12px;font-size:0.8rem;">👁 Hiện chữ</button>
           </div>
-          <div id="mqReveal" class="hidden" style="margin-top:12px;text-align:left;background:#fff;padding:10px;border-radius:12px;border:1px solid var(--border);">
-            <div class="m-jp" style="font-size:1.05rem;">${target.ruby}</div>
-            <div class="m-hira"><span class="m-hira-tag">ひらがな</span>${target.hira}</div>
-            <div class="m-romaji">(${target.romaji})</div>
-            <div class="m-ctx"><strong>📌 Ngữ cảnh:</strong> ${target.context}</div>
+          <div id="qReveal" class="hidden" style="margin-top:12px;text-align:left;background:#fff;padding:11px;border-radius:12px;border:1px solid var(--border);">
+            <div class="jp-txt" style="font-size:1.05rem;">${target.ruby}</div>
+            <div class="hira-pill"><span class="hira-tag">ひらがな</span>${target.hira}</div>
+            <div class="romaji-txt">(${target.romaji})</div>
+            <div class="ctx-box"><strong>📌 Ngữ cảnh:</strong> ${target.context}</div>
           </div>
         </div>
 
-        <div class="mq-opts" id="mqOpts">
-          ${opts.map((o, i) => `<button class="mq-opt" data-id="${o.id}" type="button"><strong>${String.fromCharCode(65 + i)}.</strong> ${o.vi}</button>`).join("")}
+        <div class="quiz-opts" id="qOpts">
+          ${opts.map((o, i) => `<button class="quiz-opt" data-id="${o.id}" type="button"><strong>${String.fromCharCode(65 + i)}.</strong> ${o.vi}</button>`).join("")}
         </div>
 
         <div style="margin-top:14px;display:flex;justify-content:space-between;align-items:center;gap:8px;">
-          <span id="mqFb" style="font-size:0.86rem;font-weight:800;"></span>
-          <button class="m-play-all-btn" id="mqNext" type="button" style="margin-top:0;">Câu tiếp →</button>
+          <span id="qFb" style="font-size:0.86rem;font-weight:800;"></span>
+          <button class="play-all-btn" id="qNext" type="button" style="margin-top:0;">Câu tiếp →</button>
         </div>
       </div>
     `;
 
-    document.getElementById("mqPlay").addEventListener("click", () => playPhrase(target, { isAuto: false }));
-    document.getElementById("mqSlow").addEventListener("click", () => playPhrase(target, { rate: 0.7, isAuto: false }));
-    document.getElementById("mqShow").addEventListener("click", () => document.getElementById("mqReveal").classList.toggle("hidden"));
-    document.getElementById("mqNext").addEventListener("click", renderQuiz);
+    document.getElementById("qPlay").addEventListener("click", () => playPhrase(target, { isAuto: false }));
+    document.getElementById("qSlow").addEventListener("click", () => playPhrase(target, { rate: 0.7, isAuto: false }));
+    document.getElementById("qShow").addEventListener("click", () => document.getElementById("qReveal").classList.toggle("hidden"));
+    document.getElementById("qNext").addEventListener("click", renderQuiz);
 
-    const optsBox = document.getElementById("mqOpts");
-    optsBox.querySelectorAll(".mq-opt").forEach((b) => {
+    const optsBox = document.getElementById("qOpts");
+    optsBox.querySelectorAll(".quiz-opt").forEach((b) => {
       b.addEventListener("click", () => {
         if (quiz.answered) return;
         quiz.answered = true;
         quiz.total += 1;
         const ok = b.dataset.id === target.id;
-        const fb = document.getElementById("mqFb");
+        const fb = document.getElementById("qFb");
         if (ok) {
           quiz.score += 1;
           quiz.streak += 1;
+          if (quiz.streak > quiz.best) quiz.best = quiz.streak;
           b.classList.add("correct");
           fb.style.color = "#166534";
-          fb.textContent = "✅ Chính xác!";
+          fb.textContent = "✅ Chính xác! Tuyệt vời!";
         } else {
           quiz.streak = 0;
           b.classList.add("wrong");
           optsBox.querySelector(`[data-id="${target.id}"]`).classList.add("correct");
           fb.style.color = "#991b1b";
-          fb.textContent = "❌ Xem đáp án xanh nhé!";
+          fb.textContent = "❌ Xem đáp án màu xanh nhé!";
         }
-        document.getElementById("mqReveal").classList.remove("hidden");
-        optsBox.querySelectorAll(".mq-opt").forEach((x) => (x.disabled = true));
+        saveQuizStats(quiz);
+        document.getElementById("qReveal").classList.remove("hidden");
+        optsBox.querySelectorAll(".quiz-opt").forEach((x) => (x.disabled = true));
       });
     });
 
@@ -814,22 +1003,46 @@
 
   function renderAll() {
     state.list = getList();
-    renderTabs();
+    const showTabs = state.view === "list" || state.view === "flashcard";
+    tabsBar.classList.toggle("hidden", !showTabs);
+    if (showTabs) renderTabs();
+
+    dashView.classList.toggle("hidden", state.view !== "dashboard");
     listView.classList.toggle("hidden", state.view !== "list");
     fcView.classList.toggle("hidden", state.view !== "flashcard");
     quizView.classList.toggle("hidden", state.view !== "quiz");
 
-    if (state.view === "list") renderList();
+    if (state.view === "dashboard") renderDashboard();
+    else if (state.view === "list") renderList();
     else if (state.view === "flashcard") renderFlashcard();
     else renderQuiz();
   }
+
+  // Global Events
+  brandHomeBtn.addEventListener("click", () => switchView("dashboard"));
+
+  quickSearchToggle.addEventListener("click", () => {
+    searchBarWrap.classList.toggle("hidden");
+    quickSearchToggle.classList.toggle("active", !searchBarWrap.classList.contains("hidden"));
+    if (!searchBarWrap.classList.contains("hidden")) searchInput.focus();
+  });
 
   filterBtn.addEventListener("click", () => {
     drawerEl.classList.toggle("hidden");
     filterBtn.classList.toggle("active", !drawerEl.classList.contains("hidden"));
   });
 
-  searchInput.addEventListener("input", (e) => { state.search = e.target.value; state.idx = 0; renderAll(); });
+  searchInput.addEventListener("input", (e) => {
+    state.search = e.target.value;
+    state.idx = 0;
+    if (state.search.trim() && state.view === "dashboard") {
+      state.view = "list";
+      state.tab = "all";
+      document.querySelectorAll(".nav-btn").forEach((b) => b.classList.toggle("active", b.dataset.view === "list"));
+    }
+    renderAll();
+  });
+
   speakerSelect.addEventListener("change", (e) => { state.speaker = e.target.value; state.idx = 0; renderAll(); });
   voiceSelect.addEventListener("change", (e) => { state.voice = e.target.value; toast("Đã đổi giọng đọc"); });
   speedSelect.addEventListener("change", (e) => {
@@ -852,7 +1065,8 @@
   bindChip(chipCtx, "showCtx", "hide-ctx");
 
   btnPlay.addEventListener("click", () => {
-    if (state.isPlaying) { stopAudio(true); renderBanner(); }
+    if (state.isPlaying) { stopAudio(true); if (state.view === "list") renderBanner(); }
+    else if (state.playingId === "p0_full") playFullSelfIntro(state.voice === "male" ? "male" : "female", state.speed);
     else if (state.list.length) playPhrase(state.list[state.idx] || state.list[0], { isAuto: false });
   });
   btnPrev.addEventListener("click", () => {
@@ -873,15 +1087,16 @@
     toast(state.loopOne ? "🔂 Bật lặp 1 câu" : "Tắt lặp 1 câu");
   });
 
-  document.querySelectorAll(".m-nav-btn").forEach((b) => {
-    b.addEventListener("click", () => {
-      const v = b.dataset.view;
-      if (v === "quiz") stopAudio(true);
-      state.view = v;
-      document.querySelectorAll(".m-nav-btn").forEach((x) => x.classList.toggle("active", x.dataset.view === v));
-      renderAll();
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    });
+  document.querySelectorAll(".nav-btn").forEach((b) => {
+    b.addEventListener("click", () => switchView(b.dataset.view));
+  });
+
+  // Keyboard shortcuts for desktop users
+  document.addEventListener("keydown", (e) => {
+    if (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA") return;
+    if (e.code === "Space") { e.preventDefault(); btnPlay.click(); }
+    else if (e.code === "ArrowRight") btnNext.click();
+    else if (e.code === "ArrowLeft") btnPrev.click();
   });
 
   renderAll();

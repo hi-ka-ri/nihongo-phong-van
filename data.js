@@ -2,7 +2,126 @@
 // Đầy đủ: Kanji + Furigana (ruby), Hiragana đầy đủ, Romaji, Nghĩa tiếng Việt,
 // Vai trò người nói, Ngữ cảnh thực tế & Bối cảnh minh họa khớp từng thẻ trong bộ ảnh.
 
+const SELF_INTRO_FULL = {
+  id: "p0_full",
+  title: "Trọn bài Giới thiệu bản thân — Hikari (PTIT)",
+  jp: "はじめまして。PTIT情報技術学部3年生のHikariと申します。大学ではプログラミングを中心に学んでおり、授業でJava、C++、Pythonの基礎を身につけました。私の強みは、新しい技術への好奇心と、チームワークを大切にできるところです。今回のインターンシップを通して、実際のシステム開発の現場で経験を積みたいと考えております。本日はどうぞよろしくお願いいたします。",
+  ruby: "はじめまして。<ruby>PTIT<rt>ピーティーアイティー</rt></ruby><ruby>情報技術学部<rt>じょうほうぎじゅつがくぶ</rt></ruby><ruby>3年生<rt>さんねんせい</rt></ruby>の<ruby>Hikari<rt>ひかり</rt></ruby>と<ruby>申<rt>もう</rt></ruby>します。<ruby>大学<rt>だいがく</rt></ruby>ではプログラミングを<ruby>中心<rt>ちゅうしん</rt></ruby>に<ruby>学<rt>まな</rt></ruby>んでおり、<ruby>授業<rt>じゅぎょう</rt></ruby>で<ruby>Java<rt>ジャバ</rt></ruby>、<ruby>C++<rt>シープラスプラス</rt></ruby>、<ruby>Python<rt>パイソン</rt></ruby>の<ruby>基礎<rt>きそ</rt></ruby>を<ruby>身<rt>み</rt></ruby>につけました。<ruby>私<rt>わたし</rt></ruby>の<ruby>強<rt>つよ</rt></ruby>みは、<ruby>新<rt>あたら</rt></ruby>しい<ruby>技術<rt>ぎじゅつ</rt></ruby>への<ruby>好奇心<rt>こうきしん</rt></ruby>と、チームワークを<ruby>大切<rt>たいせつ</rt></ruby>にできるところです。<ruby>今回<rt>こんかい</rt></ruby>のインターンシップを<ruby>通<rt>とお</rt></ruby>して、<ruby>実際<rt>じっさい</rt></ruby>のシステム<ruby>開発<rt>かいはつ</rt></ruby>の<ruby>現場<rt>げんば</rt></ruby>で<ruby>経験<rt>けいけん</rt></ruby>を<ruby>積<rt>つ</rt></ruby>みたいと<ruby>考<rt>かんが</rt></ruby>えております。<ruby>本日<rt>ほんじつ</rt></ruby>はどうぞよろしくお<ruby>願<rt>ねが</rt></ruby>いいたします。",
+  hira: "はじめまして。PTIT じょうほうぎじゅつがくぶ さんねんせいの Hikari と もうします。だいがくでは プログラミングを ちゅうしんに まなんでおり、じゅぎょうで Java、C++、Python の きそを みにつけました。わたしの つよみは、あたらしい ぎじゅつへの こうきしんと、チームワークを たいせつに できるところです。こんかいの インターンシップを とおして、じっさいの システムかいはつの げんばで けいけんを つみたいと かんがえております。ほんじつは どうぞ よろしく おねがいいたします。",
+  tts: "はじめまして。ピーティーアイティー、情報技術学部3年生のひかりと申します。大学ではプログラミングを中心に学んでおり、授業でジャバ、シープラスプラス、パイソンの基礎を身につけました。私の強みは、新しい技術への好奇心と、チームワークを大切にできるところです。今回のインターンシップを通して、実際のシステム開発の現場で経験を積みたいと考えております。本日はどうぞよろしくお願いいたします。",
+  romaji: "Hajimemashite. PTIT Jouhou Gijutsu Gakubu sannensei no Hikari to moushimasu. Daigaku de wa puroguramingu o chuushin ni manande ori, jugyou de Java, C++, Python no kiso o mi ni tsukemashita. Watashi no tsuyomi wa, atarashii gijutsu e no koukishin to, chiimuwaaku o taisetsu ni dekiru tokoro desu. Konkai no intaanshippu o tooshite, jissai no shisutemu kaihatsu no genba de keiken o tsumitai to kangaete orimasu. Honjitsu wa douzo yoroshiku onegai itashimasu.",
+  vi: "Xin chào anh/chị. Em tên là Hikari, sinh viên năm 3 khoa Công nghệ Thông tin trường PTIT. Ở đại học, em tập trung học lập trình và qua các môn học đã nắm vững kiến thức nền tảng về Java, C++ và Python. Điểm mạnh của em là sự ham học hỏi với công nghệ mới và đề cao tinh thần làm việc nhóm. Thông qua kỳ thực tập lần này, em mong muốn được tích lũy kinh nghiệm tại môi trường phát triển hệ thống thực tế. Hôm nay rất mong được anh/chị giúp đỡ ạ."
+};
+
 const INTERVIEW_SETS = [
+  {
+    id: 0,
+    title: "Giới thiệu bản thân — Hikari (PTIT)",
+    subtitle: "自己紹介 • Sinh viên năm 3 CNTT PTIT • Java, C++, Python • Thực tập IT",
+    mascot: "cat",
+    mascotText: "Hikari ファイト！",
+    badgeDoc: "自己紹介",
+    color: "#6366f1",
+    featured: true,
+    tips: [
+      "Mỉm cười tự nhiên, giữ giao tiếp ánh mắt khi nói câu mở đầu và câu kết.",
+      "Đọc rõ ràng tên trường (PTIT), tên Hikari và 3 ngôn ngữ: Java (ジャバ), C++ (シープラスプラス), Python (パイソン).",
+      "Ngắt nghỉ nhẹ sau dấu phẩy (、) để nhà tuyển dụng Nhật dễ nắm ý chính.",
+      "Tập đọc trọn bài với tốc độ 0.85x trước, sau đó tăng lên 1.0x cho thật tự nhiên."
+    ],
+    cheer: {
+      jp: "Hikariさん、面接頑張ってね！",
+      hira: "ひかりさん、めんせつ がんばってね！",
+      romaji: "Hikari-san, mensetsu ganbatte ne!",
+      vi: "Hikari cố lên, chúc bạn phỏng vấn thực tập thành công rực rỡ!"
+    },
+    phrases: [
+      {
+        num: 1,
+        jp: "はじめまして。",
+        ruby: "はじめまして。",
+        hira: "はじめまして。",
+        tts: "はじめまして。",
+        romaji: "Hajimemashite.",
+        vi: "Xin chào anh/chị (rất hân hạnh được gặp lần đầu).",
+        gender: "female",
+        speaker: "candidate",
+        context: "Câu mở đầu bài giới thiệu bản thân — Nói rõ ràng, tươi tắn rồi khẽ cúi đầu chào.",
+        scene: "bow",
+        prop: "🌸"
+      },
+      {
+        num: 2,
+        jp: "PTIT情報技術学部3年生のHikariと申します。",
+        ruby: "<ruby>PTIT<rt>ピーティーアイティー</rt></ruby><ruby>情報技術学部<rt>じょうほうぎじゅつがくぶ</rt></ruby><ruby>3年生<rt>さんねんせい</rt></ruby>の<ruby>Hikari<rt>ひかり</rt></ruby>と<ruby>申<rt>もう</rt></ruby>します。",
+        hira: "PTIT じょうほうぎじゅつがくぶ さんねんせいの Hikari と もうします。",
+        tts: "ピーティーアイティー、情報技術学部3年生のひかりと申します。",
+        romaji: "PTIT Jouhou Gijutsu Gakubu sannensei no Hikari to moushimasu.",
+        vi: "Em tên là Hikari, sinh viên năm 3 khoa Công nghệ Thông tin trường PTIT.",
+        gender: "female",
+        speaker: "candidate",
+        context: "Giới thiệu trường, khoa, năm học và tên bằng khiêm nhường ngữ 「申します」 rất lịch sự.",
+        scene: "introduce",
+        prop: "🎓"
+      },
+      {
+        num: 3,
+        jp: "大学ではプログラミングを中心に学んでおり、授業でJava、C++、Pythonの基礎を身につけました。",
+        ruby: "<ruby>大学<rt>だいがく</rt></ruby>ではプログラミングを<ruby>中心<rt>ちゅうしん</rt></ruby>に<ruby>学<rt>まな</rt></ruby>んでおり、<ruby>授業<rt>じゅぎょう</rt></ruby>で<ruby>Java<rt>ジャバ</rt></ruby>、<ruby>C++<rt>シープラスプラス</rt></ruby>、<ruby>Python<rt>パイソン</rt></ruby>の<ruby>基礎<rt>きそ</rt></ruby>を<ruby>身<rt>み</rt></ruby>につけました。",
+        hira: "だいがくでは プログラミングを ちゅうしんに まなんでおり、じゅぎょうで Java、C++、Python の きそを みにつけました。",
+        tts: "大学ではプログラミングを中心に学んでおり、授業でジャバ、シープラスプラス、パイソンの基礎を身につけました。",
+        romaji: "Daigaku de wa puroguramingu o chuushin ni manande ori, jugyou de Java, C++, Python no kiso o mi ni tsukemashita.",
+        vi: "Ở đại học, em tập trung học về lập trình và qua các môn học đã nắm vững kiến thức nền tảng về Java, C++ và Python.",
+        gender: "female",
+        speaker: "candidate",
+        context: "Giới thiệu chuyên môn IT & kỹ năng kỹ thuật — Nhấn rõ từng ngôn ngữ lập trình đã học.",
+        scene: "laptop",
+        prop: "💻"
+      },
+      {
+        num: 4,
+        jp: "私の強みは、新しい技術への好奇心と、チームワークを大切にできるところです。",
+        ruby: "<ruby>私<rt>わたし</rt></ruby>の<ruby>強<rt>つよ</rt></ruby>みは、<ruby>新<rt>あたら</rt></ruby>しい<ruby>技術<rt>ぎじゅつ</rt></ruby>への<ruby>好奇心<rt>こうきしん</rt></ruby>と、チームワークを<ruby>大切<rt>たいせつ</rt></ruby>にできるところです。",
+        hira: "わたしの つよみは、あたらしい ぎじゅつへの こうきしんと、チームワークを たいせつに できるところです。",
+        tts: "私の強みは、新しい技術への好奇心と、チームワークを大切にできるところです。",
+        romaji: "Watashi no tsuyomi wa, atarashii gijutsu e no koukishin to, chiimuwaaku o taisetsu ni dekiru tokoro desu.",
+        vi: "Điểm mạnh của em là sự tò mò ham học hỏi với công nghệ mới và luôn đề cao tinh thần làm việc nhóm.",
+        gender: "female",
+        speaker: "candidate",
+        context: "Tự PR điểm mạnh — Đánh trúng 2 tiêu chí công ty IT Nhật thích nhất: cầu tiến & phối hợp nhóm.",
+        scene: "team",
+        prop: "⭐"
+      },
+      {
+        num: 5,
+        jp: "今回のインターンシップを通して、実際のシステム開発の現場で経験を積みたいと考えております。",
+        ruby: "<ruby>今回<rt>こんかい</rt></ruby>のインターンシップを<ruby>通<rt>とお</rt></ruby>して、<ruby>実際<rt>じっさい</rt></ruby>のシステム<ruby>開発<rt>かいはつ</rt></ruby>の<ruby>現場<rt>げんば</rt></ruby>で<ruby>経験<rt>けいけん</rt></ruby>を<ruby>積<rt>つ</rt></ruby>みたいと<ruby>考<rt>かんが</rt></ruby>えております。",
+        hira: "こんかいの インターンシップを とおして、じっさいの システムかいはつの げんばで けいけんを つみたいと かんがえております。",
+        tts: "今回のインターンシップを通して、実際のシステム開発の現場で経験を積みたいと考えております。",
+        romaji: "Konkai no intaanshippu o tooshite, jissai no shisutemu kaihatsu no genba de keiken o tsumitai to kangaete orimasu.",
+        vi: "Thông qua kỳ thực tập lần này, em mong muốn được tích lũy kinh nghiệm tại môi trường phát triển hệ thống thực tế.",
+        gender: "female",
+        speaker: "candidate",
+        context: "Nêu rõ động lực & mục tiêu thực tập — Dùng kính ngữ 「考えております」 thể hiện sự nghiêm túc.",
+        scene: "determined",
+        prop: "🚀"
+      },
+      {
+        num: 6,
+        jp: "本日はどうぞよろしくお願いいたします。",
+        ruby: "<ruby>本日<rt>ほんじつ</rt></ruby>はどうぞよろしくお<ruby>願<rt>ねが</rt></ruby>いいたします。",
+        hira: "ほんじつは どうぞ よろしく おねがいいたします。",
+        tts: "本日はどうぞよろしくお願いいたします。",
+        romaji: "Honjitsu wa douzo yoroshiku onegai itashimasu.",
+        vi: "Hôm nay rất mong nhận được sự giúp đỡ từ anh/chị ạ.",
+        gender: "female",
+        speaker: "candidate",
+        context: "Lời chào chốt hạ bài giới thiệu bản thân — Nói dứt khoát, tươi cười rồi cúi chào lịch sự.",
+        scene: "bow",
+        prop: "✨"
+      }
+    ]
+  },
   {
     id: 1,
     title: "Phần 1: Chào hỏi & Giới thiệu bản thân",

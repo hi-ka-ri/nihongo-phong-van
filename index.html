@@ -4,111 +4,138 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-title" content="80 Câu PV Nhật" />
+  <meta name="apple-mobile-web-app-title" content="Hikari PV Nhật" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <meta name="theme-color" content="#fffaf6" />
-  <title>80 Mẫu Câu Giao Tiếp Tiếng Nhật Phỏng Vấn — Audio & Hiragana</title>
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎧</text></svg>" />
+  <meta name="theme-color" content="#f9f5f0" />
+  <title>Hikari • Luyện Phỏng Vấn Tiếng Nhật (Giới Thiệu Bản Thân & 80 Mẫu Câu Audio)</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌸</text></svg>" />
   <link rel="stylesheet" href="web_app.css" />
 </head>
 <body>
   <audio id="globalAudio" playsinline webkit-playsinline preload="auto"></audio>
 
-  <header class="m-header">
-    <div class="m-header-row">
-      <div class="m-title-wrap">
-        <h1>🎧 80 Câu <span>Phỏng Vấn Tiếng Nhật</span></h1>
-        <p>Giọng Nhật bản xứ • Furigana • Hiragana • Minh họa & Ngữ cảnh</p>
+  <!-- Sticky Top App Bar -->
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="header-row">
+        <div class="brand-group" id="brandHomeBtn" role="button" tabindex="0">
+          <div class="brand-logo">🌸</div>
+          <div class="brand-text">
+            <h1>Nihongo <span>Interview</span></h1>
+            <p>Hikari • PTIT IT • 86 câu Audio bản xứ</p>
+          </div>
+        </div>
+        <div class="header-actions">
+          <button class="hdr-btn" id="quickSearchToggle" type="button" title="Tìm kiếm">🔍</button>
+          <button class="hdr-btn" id="filterBtn" type="button">⚙️ Tùy chỉnh</button>
+        </div>
       </div>
-      <button class="m-icon-btn" id="filterBtn" type="button">⚙️ Tùy chỉnh</button>
-    </div>
-    <div class="m-search-row">
-      <div class="m-search-wrap">
-        <span>🔍</span>
-        <input type="search" id="searchInput" placeholder="Tìm Kanji, Hiragana, Romaji, nghĩa Việt..." />
+
+      <div class="search-wrap hidden" id="searchBarWrap">
+        <span class="search-ico">🔍</span>
+        <input type="search" id="searchInput" placeholder="Tìm Kanji, Hiragana, Romaji, nghĩa Việt, ngữ cảnh..." />
       </div>
     </div>
   </header>
 
-  <section class="m-drawer hidden" id="drawer">
-    <div class="m-drawer-row">
-      <span class="m-drawer-label">Vai nói:</span>
-      <select class="m-select" id="speakerSelect">
-        <option value="all">Tất cả vai</option>
-        <option value="candidate">👤 Ứng viên nói</option>
-        <option value="interviewer">💼 Nhà tuyển dụng hỏi</option>
-      </select>
-      <select class="m-select" id="voiceSelect">
-        <option value="auto">Giọng: Theo ảnh</option>
-        <option value="female">👩 Nữ (Nanami)</option>
-        <option value="male">👨 Nam (Keita)</option>
-      </select>
-    </div>
-    <div class="m-drawer-row">
-      <span class="m-drawer-label">Âm thanh:</span>
-      <select class="m-select" id="speedSelect">
-        <option value="0.7">Tốc độ 0.7x (Chậm)</option>
-        <option value="0.85">Tốc độ 0.85x (Vừa)</option>
-        <option value="1" selected>Tốc độ 1.0x (Chuẩn)</option>
-        <option value="1.15">Tốc độ 1.15x (Nhanh)</option>
-      </select>
-      <select class="m-select" id="pauseSelect">
-        <option value="1000">Nghỉ 1s</option>
-        <option value="1800" selected>Nghỉ 1.8s</option>
-        <option value="3200">Nghỉ 3.2s (Nhại theo)</option>
-        <option value="5000">Nghỉ 5s (Nhại theo)</option>
-      </select>
-    </div>
-    <div class="m-drawer-row">
-      <span class="m-drawer-label">Hiển thị:</span>
-      <button class="m-chip active" id="chipFuri" type="button">Furigana</button>
-      <button class="m-chip active" id="chipHira" type="button">Hiragana</button>
-      <button class="m-chip active" id="chipRomaji" type="button">Romaji</button>
-      <button class="m-chip active" id="chipVi" type="button">Nghĩa Việt</button>
-      <button class="m-chip active" id="chipCtx" type="button">Ngữ cảnh</button>
+  <!-- Collapsible Settings Drawer -->
+  <section class="settings-drawer hidden" id="drawer">
+    <div class="drawer-inner">
+      <div class="drawer-row">
+        <span class="drawer-label">Vai nói:</span>
+        <select class="app-select" id="speakerSelect">
+          <option value="all">Tất cả vai</option>
+          <option value="candidate">👤 Ứng viên nói</option>
+          <option value="interviewer">💼 Nhà tuyển dụng hỏi</option>
+        </select>
+        <select class="app-select" id="voiceSelect">
+          <option value="auto">Giọng: Theo ảnh</option>
+          <option value="female">👩 Nữ (Nanami)</option>
+          <option value="male">👨 Nam (Keita)</option>
+        </select>
+      </div>
+      <div class="drawer-row">
+        <span class="drawer-label">Âm thanh:</span>
+        <select class="app-select" id="speedSelect">
+          <option value="0.7">Tốc độ 0.7x (Chậm)</option>
+          <option value="0.85">Tốc độ 0.85x (Vừa)</option>
+          <option value="1" selected>Tốc độ 1.0x (Chuẩn)</option>
+          <option value="1.15">Tốc độ 1.15x (Nhanh)</option>
+        </select>
+        <select class="app-select" id="pauseSelect">
+          <option value="1000">Nghỉ 1s</option>
+          <option value="1800" selected>Nghỉ 1.8s</option>
+          <option value="3200">Nghỉ 3.2s (Shadowing)</option>
+          <option value="5000">Nghỉ 5s (Shadowing)</option>
+        </select>
+      </div>
+      <div class="drawer-row">
+        <span class="drawer-label">Hiển thị:</span>
+        <button class="toggle-chip active" id="chipFuri" type="button">Furigana</button>
+        <button class="toggle-chip active" id="chipHira" type="button">Hiragana</button>
+        <button class="toggle-chip active" id="chipRomaji" type="button">Romaji</button>
+        <button class="toggle-chip active" id="chipVi" type="button">Nghĩa Việt</button>
+        <button class="toggle-chip active" id="chipCtx" type="button">Ngữ cảnh</button>
+      </div>
     </div>
   </section>
 
-  <nav class="m-tabs" id="tabs"></nav>
+  <!-- Set Tabs (visible in Study / Flashcard views) -->
+  <nav class="tabs-bar hidden" id="tabsBar">
+    <div class="tabs-scroll" id="tabs"></div>
+  </nav>
 
-  <main class="m-main">
-    <section id="listView">
-      <div class="m-banner" id="banner"></div>
-      <div class="m-card-list" id="cardList"></div>
+  <!-- Main Content -->
+  <main class="app-main">
+    <!-- 1. Dashboard View -->
+    <section id="dashView"></section>
+
+    <!-- 2. Study List View -->
+    <section id="listView" class="hidden">
+      <div class="set-banner" id="banner"></div>
+      <div id="introFullMount"></div>
+      <div class="card-grid" id="cardList"></div>
       <div id="tips"></div>
     </section>
 
+    <!-- 3. Swipeable Flashcard View -->
     <section id="fcView" class="hidden"></section>
+
+    <!-- 4. Listening Quiz View -->
     <section id="quizView" class="hidden"></section>
   </main>
 
-  <div class="m-bottom-dock">
-    <div class="m-mini-player">
-      <div class="m-mini-info">
-        <div class="m-mini-sub" id="miniSub">Sẵn sàng phát âm thanh</div>
-        <div class="m-mini-jp" id="miniJp">Chạm vào 1 câu để nghe phát âm</div>
+  <!-- Sticky Mini Player + Bottom Navigation Dock -->
+  <div class="bottom-dock">
+    <div class="mini-player">
+      <div class="mini-info">
+        <div class="mini-sub" id="miniSub">Sẵn sàng phát âm thanh</div>
+        <div class="mini-jp" id="miniJp">Chọn câu hoặc bài Giới thiệu bản thân để nghe</div>
       </div>
-      <div class="m-mini-ctrls">
-        <button class="m-pbtn" id="btnPrev" type="button">⏮</button>
-        <button class="m-pbtn main" id="btnPlay" type="button">▶</button>
-        <button class="m-pbtn" id="btnNext" type="button">⏭</button>
-        <button class="m-pbtn" id="btnLoop" type="button">🔂</button>
+      <div class="mini-ctrls">
+        <button class="p-btn" id="btnPrev" type="button" title="Câu trước">⏮</button>
+        <button class="p-btn main" id="btnPlay" type="button" title="Phát / Tạm dừng">▶</button>
+        <button class="p-btn" id="btnNext" type="button" title="Câu sau">⏭</button>
+        <button class="p-btn" id="btnLoop" type="button" title="Lặp lại 1 câu">🔂</button>
       </div>
     </div>
-    <nav class="m-nav">
-      <button class="m-nav-btn active" data-view="list" type="button">
-        <span class="ico">📖</span><span>Danh sách</span>
+    <nav class="bottom-nav">
+      <button class="nav-btn active" data-view="dashboard" type="button">
+        <span class="ico">🏠</span><span>Tổng quan</span>
       </button>
-      <button class="m-nav-btn" data-view="flashcard" type="button">
+      <button class="nav-btn" data-view="list" type="button">
+        <span class="ico">📖</span><span>Luyện câu</span>
+      </button>
+      <button class="nav-btn" data-view="flashcard" type="button">
         <span class="ico">🃏</span><span>Thẻ vuốt</span>
       </button>
-      <button class="m-nav-btn" data-view="quiz" type="button">
+      <button class="nav-btn" data-view="quiz" type="button">
         <span class="ico">🎯</span><span>Kiểm tra</span>
       </button>
     </nav>
   </div>
 
-  <div class="m-toast" id="toast"></div>
+  <div class="toast" id="toast"></div>
 
   <script src="data.js"></script>
   <script src="web_app.js"></script>
