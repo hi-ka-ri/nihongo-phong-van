@@ -185,6 +185,7 @@ body {
 .toggle-chip.active { background: #eaf4ff; border-color: #9dc8f0; color: #1c62a3; }
 #chipHira.active { background: var(--hira-bg); border-color: var(--hira-border); color: var(--hira-text); }
 #chipCtx.active { background: var(--ctx-bg); border-color: var(--ctx-border); color: var(--ctx-text); }
+#chipAns.active { background: var(--indigo-soft); border-color: #c3c6ff; color: var(--indigo-dark); }
 
 /* Tabs Bar */
 .tabs-bar {
@@ -656,6 +657,85 @@ body.hide-vi .p-card.revealed .vi-txt { filter: none; }
   border-radius: 10px; padding: 6px 10px; font-size: 0.78rem; color: var(--ctx-text);
 }
 body.hide-ctx .ctx-box { display: none; }
+
+/* Sample Answer Box inside Interview Question Cards */
+.ans-box {
+  margin-top: 10px;
+  background: linear-gradient(135deg, #f6f7ff 0%, #f9f5ff 100%);
+  border: 1.5px solid #d5d8ff;
+  border-left: 4px solid var(--indigo);
+  border-radius: 13px;
+  padding: 10px 11px;
+}
+body.hide-ans .ans-box { display: none; }
+
+.ans-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 7px;
+}
+
+.ans-badge {
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: var(--indigo-dark);
+  background: #e6e8ff;
+  padding: 2px 9px;
+  border-radius: 999px;
+}
+
+.ans-ctrl-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.ans-btn {
+  border: none;
+  background: var(--indigo);
+  color: #fff;
+  padding: 5px 10px;
+  border-radius: 8px;
+  font-size: 0.75rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.ans-btn.slow {
+  background: #eef6ff;
+  color: #1c62a3;
+  border: 1px solid #c5dff8;
+}
+
+.ans-btn.qa {
+  background: #fdecef;
+  color: var(--primary-dark);
+  border: 1px solid #f5c6d1;
+}
+
+.ans-jp {
+  font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", sans-serif;
+  font-size: 1.02rem;
+  font-weight: 700;
+  color: #1e2336;
+  line-height: 1.95;
+  margin-bottom: 5px;
+  word-break: break-word;
+}
+.ans-jp rt { font-size: 0.56em; color: #676d85; font-weight: 600; }
+body.hide-furi .ans-jp rt { visibility: hidden; }
+
+.ans-vi {
+  font-size: 0.87rem;
+  font-weight: 600;
+  color: #2f3547;
+}
+body.hide-vi .ans-vi { filter: blur(6px); user-select: none; }
+body.hide-vi .p-card.revealed .ans-vi { filter: none; }
 
 .card-actions {
   margin-top: 10px; padding-top: 9px; border-top: 1px dashed var(--border);

@@ -20,17 +20,23 @@
 
   // Flatten all phrases (Phần 0 Self-Intro 6 sentences + Phần 1..8 80 sentences = 86 phrases)
   const ALL_PHRASES = [];
+  const ANSWERS_MAP = typeof SAMPLE_ANSWERS !== "undefined" ? SAMPLE_ANSWERS : {};
   INTERVIEW_SETS.forEach((set) => {
     set.phrases.forEach((p) => {
       const padded = String(p.num).padStart(2, "0");
+      const id = `p${set.id}_${padded}`;
+      const ans = ANSWERS_MAP[id] || null;
       ALL_PHRASES.push({
         ...p,
-        id: `p${set.id}_${padded}`,
+        id,
         setId: set.id,
         setTitle: set.title,
         setColor: set.color,
-        keyFemale: `female/p${set.id}_${padded}`,
-        keyMale: `male/p${set.id}_${padded}`,
+        keyFemale: `female/${id}`,
+        keyMale: `male/${id}`,
+        answer: ans,
+        ansFemale: ans ? `female/${id}_ans` : null,
+        ansMale: ans ? `male/${id}_ans` : null,
       });
     });
   });
@@ -247,6 +253,7 @@
     showRomaji: true,
     showVi: true,
     showCtx: true,
+    showAns: true,
     favorites: loadSet("nihongo_mobile_favs"),
     heard: loadSet("nihongo_heard_v2"),
     list: [],
@@ -290,6 +297,7 @@
   const chipRomaji = document.getElementById("chipRomaji");
   const chipVi = document.getElementById("chipVi");
   const chipCtx = document.getElementById("chipCtx");
+  const chipAns = document.getElementById("chipAns");
 
   const miniJp = document.getElementById("miniJp");
   const miniSub = document.getElementById("miniSub");
@@ -326,7 +334,8 @@
         p.hira.toLowerCase().includes(q) ||
         p.romaji.toLowerCase().includes(q) ||
         p.vi.toLowerCase().includes(q) ||
-        p.context.toLowerCase().includes(q)
+        p.context.toLowerCase().includes(q) ||
+        (p.answer && (p.answer.jp.toLowerCase().includes(q) || p.answer.vi.toLowerCase().includes(q)))
       );
     }
     return arr;
@@ -393,6 +402,84 @@
     audio.playbackRate = rate;
     const pr = audio.play();
     if (pr && pr.then) pr.then(() => { audio.playbackRate = rate; }).catch(() => speakFallback(SELF_INTRO_FULL.tts, rate, done));
+  }
+
+  function playAnswer(p, opts = {}) {
+    if (!p || !p.answer) return;
+    const { rate = state.speed, genderOverride = null } = opts;
+    clearTimeout(state.timer);
+    audio.pause();
+    if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+
+    const g = genderOverride || (state.voice === "male" ? "male" : "female");
+    const key = g === "male" ? p.ansMale : p.ansFemale;
+    const url = getAudioUrl(key);
+
+    state.playingId = p.id;
+    state.isPlaying = true;
+    state.autoPlay = false;
+
+    const gTxt = g === "male" ? "Nam" : "Nữ";
+    miniSub.textContent = `💬 Đang phát câu trả lời mẫu • ${gTxt} • ${rate}x`;
+    miniJp.textContent = `Trả lời P${p.setId}#${p.num}: ${p.answer.jp}`;
+    btnPlay.textContent = "⏸";
+    highlightPlaying();
+
+    const onDone = () => {
+      state.isPlaying = false;
+      btnPlay.textContent = "▶";
+      miniSub.textContent = `Đã xong câu trả lời mẫu • ${gTxt}`;
+      highlightPlaying();
+    };
+
+    audio.onloadedmetadata = () => { audio.defaultPlaybackRate = rate; audio.playbackRate = rate; };
+    audio.onended = onDone;
+    audio.onerror = () => speakFallback(p.answer.tts || p.answer.jp, rate, onDone);
+    audio.src = url;
+    audio.defaultPlaybackRate = rate;
+    audio.playbackRate = rate;
+    const pr = audio.play();
+    if (pr && pr.then) pr.then(() => { audio.playbackRate = rate; }).catch(() => speakFallback(p.answer.tts || p.answer.jp, rate, onDone));
+  }
+
+  function playQA(p) {
+    if (!p || !p.answer) return;
+    const qRate = state.speed;
+    clearTimeout(state.timer);
+    audio.pause();
+    if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+
+    const qGender = resolveGender(p);
+    const qUrl = getAudioUrl(qGender === "male" ? p.keyMale : p.keyFemale);
+
+    state.playingId = p.id;
+    state.isPlaying = true;
+    state.autoPlay = false;
+
+    if (!state.heard.has(p.id)) {
+      state.heard.add(p.id);
+      saveSet("nihongo_heard_v2", state.heard);
+    }
+
+    miniSub.textContent = `🔁 Hỏi → Đáp (Đang đọc câu hỏi...) • ${qRate}x`;
+    miniJp.textContent = `Hỏi P${p.setId}#${p.num}: ${p.jp}`;
+    btnPlay.textContent = "⏸";
+    highlightPlaying();
+
+    const afterQ = () => {
+      state.timer = setTimeout(() => {
+        playAnswer(p, { rate: qRate });
+      }, 850);
+    };
+
+    audio.onloadedmetadata = () => { audio.defaultPlaybackRate = qRate; audio.playbackRate = qRate; };
+    audio.onended = afterQ;
+    audio.onerror = () => speakFallback(p.tts || p.jp, qRate, afterQ);
+    audio.src = qUrl;
+    audio.defaultPlaybackRate = qRate;
+    audio.playbackRate = qRate;
+    const pr = audio.play();
+    if (pr && pr.then) pr.then(() => { audio.playbackRate = qRate; }).catch(() => speakFallback(p.tts || p.jp, qRate, afterQ));
   }
 
   function playPhrase(p, opts = {}) {
@@ -542,6 +629,25 @@
     });
   }
 
+  function buildAnswerBoxHTML(p) {
+    if (!p.answer) return "";
+    return `
+      <div class="ans-box">
+        <div class="ans-head">
+          <span class="ans-badge">💬 Gợi ý trả lời (Đúng trọng tâm)</span>
+          <div class="ans-ctrl-row">
+            <button class="ans-btn js-ans-play" data-id="${p.id}" type="button">🔊 Nghe trả lời</button>
+            <button class="ans-btn slow js-ans-slow" data-id="${p.id}" type="button">🐢 0.7x</button>
+            <button class="ans-btn qa js-ans-qa" data-id="${p.id}" type="button" title="Nghe câu hỏi trước rồi nghe câu trả lời">🔁 Hỏi→Đáp</button>
+          </div>
+        </div>
+        <div class="ans-jp">${p.answer.ruby}</div>
+        <div class="hira-pill"><span class="hira-tag">ひらがな</span>${p.answer.hira}</div>
+        <div class="romaji-txt">(${p.answer.romaji})</div>
+        <div class="ans-vi">${p.answer.vi}</div>
+      </div>`;
+  }
+
   function buildPhraseCardHTML(p, showSetBadge = false) {
     const fav = state.favorites.has(p.id);
     const heard = state.heard.has(p.id);
@@ -575,10 +681,11 @@
         </div>
 
         <div class="ctx-box"><strong>📌 Ngữ cảnh:</strong> ${p.context}</div>
+        ${buildAnswerBoxHTML(p)}
       </div>
 
       <div class="card-actions">
-        <button class="btn-play" data-id="${p.id}" type="button">🔊 Nghe</button>
+        <button class="btn-play" data-id="${p.id}" type="button">🔊 Nghe ${p.answer ? "câu hỏi" : ""}</button>
         <button class="btn-slow" data-id="${p.id}" type="button">🐢 0.7x</button>
         <button class="btn-voice" data-id="${p.id}" data-g="female" type="button" title="Giọng Nữ">👩</button>
         <button class="btn-voice" data-id="${p.id}" data-g="male" type="button" title="Giọng Nam">👨</button>
@@ -613,6 +720,27 @@
       b.addEventListener("click", (e) => {
         e.stopPropagation();
         playPhrase(listRef.find((x) => x.id === b.dataset.id), { genderOverride: b.dataset.g, isAuto: false });
+      });
+    });
+
+    container.querySelectorAll(".js-ans-play").forEach((b) => {
+      b.addEventListener("click", (e) => {
+        e.stopPropagation();
+        playAnswer(listRef.find((x) => x.id === b.dataset.id));
+      });
+    });
+
+    container.querySelectorAll(".js-ans-slow").forEach((b) => {
+      b.addEventListener("click", (e) => {
+        e.stopPropagation();
+        playAnswer(listRef.find((x) => x.id === b.dataset.id), { rate: 0.7 });
+      });
+    });
+
+    container.querySelectorAll(".js-ans-qa").forEach((b) => {
+      b.addEventListener("click", (e) => {
+        e.stopPropagation();
+        playQA(listRef.find((x) => x.id === b.dataset.id));
       });
     });
 
@@ -879,6 +1007,7 @@
             <div class="romaji-txt" style="text-align:center;">(${p.romaji})</div>
             <div class="vi-txt" style="text-align:center;font-size:1rem;margin-top:4px;">${p.vi}</div>
             <div class="ctx-box"><strong>📌 Ngữ cảnh:</strong> ${p.context}</div>
+            ${buildAnswerBoxHTML(p)}
           </div>
 
           <div class="fc-audio-row">
@@ -897,6 +1026,9 @@
 
     document.getElementById("fcPlay").addEventListener("click", () => playPhrase(p, { isAuto: false }));
     document.getElementById("fcSlow").addEventListener("click", () => playPhrase(p, { rate: 0.7, isAuto: false }));
+    fcView.querySelectorAll(".js-ans-play").forEach((b) => b.addEventListener("click", () => playAnswer(p)));
+    fcView.querySelectorAll(".js-ans-slow").forEach((b) => b.addEventListener("click", () => playAnswer(p, { rate: 0.7 })));
+    fcView.querySelectorAll(".js-ans-qa").forEach((b) => b.addEventListener("click", () => playQA(p)));
     document.getElementById("fcToggle").addEventListener("click", () => { state.fcReveal = !state.fcReveal; renderFlashcard(); });
     document.getElementById("fcFav").addEventListener("click", () => {
       if (state.favorites.has(p.id)) state.favorites.delete(p.id);
@@ -1072,6 +1204,7 @@
   bindChip(chipRomaji, "showRomaji", "hide-romaji");
   bindChip(chipVi, "showVi", "hide-vi");
   bindChip(chipCtx, "showCtx", "hide-ctx");
+  bindChip(chipAns, "showAns", "hide-ans");
 
   btnPlay.addEventListener("click", () => {
     if (state.isPlaying) { stopAudio(true); if (state.view === "list") renderBanner(); }
