@@ -234,8 +234,8 @@
 
   const savedQ = loadQuizStats();
   const state = {
-    view: "dashboard", // 'dashboard' | 'list' | 'flashcard' | 'quiz'
-    tab: 0, // 0..8, 'all', 'fav'
+    view: "dashboard", // 'dashboard' | 'intro' | 'list' | 'flashcard' | 'quiz'
+    tab: 1, // 1..8, 'all', 'fav'
     search: "",
     speaker: "all",
     voice: "auto",
@@ -272,12 +272,12 @@
   const tabsEl = document.getElementById("tabs");
 
   const dashView = document.getElementById("dashView");
+  const introView = document.getElementById("introView");
   const listView = document.getElementById("listView");
   const fcView = document.getElementById("fcView");
   const quizView = document.getElementById("quizView");
 
   const bannerEl = document.getElementById("banner");
-  const introFullMount = document.getElementById("introFullMount");
   const cardListEl = document.getElementById("cardList");
   const tipsEl = document.getElementById("tips");
 
@@ -309,8 +309,15 @@
 
   function getList() {
     let arr = ALL_PHRASES;
-    if (state.tab === "fav") arr = arr.filter((p) => state.favorites.has(p.id));
-    else if (state.tab !== "all") arr = arr.filter((p) => p.setId === state.tab);
+    if (state.view === "intro") {
+      arr = arr.filter((p) => p.setId === 0);
+    } else if (state.tab === "fav") {
+      arr = arr.filter((p) => state.favorites.has(p.id));
+    } else if (state.tab === "all") {
+      arr = arr.filter((p) => p.setId !== 0);
+    } else {
+      arr = arr.filter((p) => p.setId === state.tab);
+    }
     if (state.speaker !== "all") arr = arr.filter((p) => p.speaker === state.speaker);
     const q = state.search.trim().toLowerCase();
     if (q) {
@@ -487,9 +494,9 @@
   }
 
   // =========================================================================
-  // 1. RENDER REDESIGNED DASHBOARD
+  // 1. RENDER CLEAN DASHBOARD (No expanded intro block on top!)
   // =========================================================================
-  function renderSelfIntroCardHTML(showGoToBtn = true) {
+  function renderSelfIntroCardHTML() {
     return `
     <div class="intro-spotlight">
       <div class="spotlight-head">
@@ -516,7 +523,7 @@
         <button class="sp-btn primary js-intro-female" type="button">🔊 Nghe trọn bài (Nữ)</button>
         <button class="sp-btn rose js-intro-male" type="button">👨 Nghe trọn bài (Nam)</button>
         <button class="sp-btn soft js-intro-slow" type="button">🐢 Nghe chậm 0.7x</button>
-        ${showGoToBtn ? `<button class="sp-btn outline js-intro-split" type="button">📖 Luyện tách 6 câu →</button>` : `<button class="sp-btn outline js-intro-auto" type="button">▶ Phát từng câu (6)</button>`}
+        <button class="sp-btn outline js-intro-auto" type="button">▶ Phát từng câu (6)</button>
       </div>
     </div>`;
   }
@@ -525,15 +532,99 @@
     const f = container.querySelector(".js-intro-female");
     const m = container.querySelector(".js-intro-male");
     const s = container.querySelector(".js-intro-slow");
-    const sp = container.querySelector(".js-intro-split");
     const au = container.querySelector(".js-intro-auto");
     if (f) f.addEventListener("click", () => playFullSelfIntro("female", state.speed));
     if (m) m.addEventListener("click", () => playFullSelfIntro("male", state.speed));
     if (s) s.addEventListener("click", () => playFullSelfIntro(state.voice === "male" ? "male" : "female", 0.7));
-    if (sp) sp.addEventListener("click", () => switchView("list", 0));
     if (au) au.addEventListener("click", () => {
       state.list = getList();
       if (state.list.length) playPhrase(state.list[0], { isAuto: true });
+    });
+  }
+
+  function buildPhraseCardHTML(p, showSetBadge = false) {
+    const fav = state.favorites.has(p.id);
+    const heard = state.heard.has(p.id);
+    const playing = state.playingId === p.id && state.isPlaying;
+    const spTxt = p.speaker === "candidate" ? "👤 Ứng viên" : "💼 Nhà tuyển dụng";
+    const setLabel = p.setId === 0 ? "Tự giới thiệu" : `P${p.setId}`;
+    return `
+    <article class="p-card ${playing ? "playing" : ""}" data-id="${p.id}">
+      <div>
+        <div class="card-top">
+          <div class="card-badges">
+            <span class="c-num" style="background:${p.setColor}">${p.num}</span>
+            ${showSetBadge ? `<span style="font-size:0.72rem;font-weight:700;color:var(--muted);">${setLabel}</span>` : ""}
+            <span class="c-speaker ${p.speaker}">${spTxt}</span>
+            ${heard ? `<span class="c-heard">✓ Đã nghe</span>` : ""}
+          </div>
+          <button class="fav-btn ${fav ? "active" : ""}" data-id="${p.id}" type="button">${fav ? "★" : "☆"}</button>
+        </div>
+
+        <div class="card-body">
+          <div class="scene-art ${p.gender === "male" ? "male" : ""}">
+            ${renderCharacterSceneSVG(p)}
+            <span class="prop-ico">${p.prop || "🌸"}</span>
+          </div>
+          <div>
+            <div class="jp-txt">${p.ruby}</div>
+            <div class="hira-pill"><span class="hira-tag">ひらがな</span>${p.hira}</div>
+            <div class="romaji-txt">(${p.romaji})</div>
+            <div class="vi-txt">${p.vi}</div>
+          </div>
+        </div>
+
+        <div class="ctx-box"><strong>📌 Ngữ cảnh:</strong> ${p.context}</div>
+      </div>
+
+      <div class="card-actions">
+        <button class="btn-play" data-id="${p.id}" type="button">🔊 Nghe</button>
+        <button class="btn-slow" data-id="${p.id}" type="button">🐢 0.7x</button>
+        <button class="btn-voice" data-id="${p.id}" data-g="female" type="button" title="Giọng Nữ">👩</button>
+        <button class="btn-voice" data-id="${p.id}" data-g="male" type="button" title="Giọng Nam">👨</button>
+      </div>
+    </article>`;
+  }
+
+  function bindPhraseCards(container, listRef) {
+    container.querySelectorAll(".p-card").forEach((c) => {
+      c.addEventListener("click", (e) => {
+        if (e.target.closest("button")) return;
+        c.classList.toggle("revealed");
+        playPhrase(listRef.find((x) => x.id === c.dataset.id), { isAuto: false });
+      });
+    });
+
+    container.querySelectorAll(".btn-play").forEach((b) => {
+      b.addEventListener("click", (e) => {
+        e.stopPropagation();
+        playPhrase(listRef.find((x) => x.id === b.dataset.id), { isAuto: false });
+      });
+    });
+
+    container.querySelectorAll(".btn-slow").forEach((b) => {
+      b.addEventListener("click", (e) => {
+        e.stopPropagation();
+        playPhrase(listRef.find((x) => x.id === b.dataset.id), { rate: 0.7, isAuto: false });
+      });
+    });
+
+    container.querySelectorAll(".btn-voice").forEach((b) => {
+      b.addEventListener("click", (e) => {
+        e.stopPropagation();
+        playPhrase(listRef.find((x) => x.id === b.dataset.id), { genderOverride: b.dataset.g, isAuto: false });
+      });
+    });
+
+    container.querySelectorAll(".fav-btn").forEach((b) => {
+      b.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const id = b.dataset.id;
+        if (state.favorites.has(id)) { state.favorites.delete(id); toast("Đã bỏ lưu"); }
+        else { state.favorites.add(id); toast("★ Đã lưu câu này"); }
+        saveSet("nihongo_mobile_favs", state.favorites);
+        renderAll();
+      });
     });
   }
 
@@ -550,7 +641,7 @@
           <div>
             <div class="dash-badge">🌸 Chào mừng trở lại • Luyện phỏng vấn Nhật Bản</div>
             <h2>Chào Hikari! Sẵn sàng chinh phục kỳ thực tập IT nhé</h2>
-            <p class="dash-hero-sub">Bao gồm bài Giới thiệu bản thân PTIT (6 câu + trọn bài) và 80 mẫu câu giao tiếp phỏng vấn có âm thanh bản xứ.</p>
+            <p class="dash-hero-sub">Chọn mục <strong>Tự giới thiệu</strong> hoặc một trong 8 chủ đề phỏng vấn bên dưới để bắt đầu luyện nghe.</p>
           </div>
           <div class="dash-mascot">${renderMascotSVG("cat", "内定")}</div>
         </div>
@@ -572,46 +663,43 @@
         </div>
       </div>
 
-      <!-- Featured Self-Introduction Spotlight -->
-      ${renderSelfIntroCardHTML(true)}
-
       <!-- Quick Action Cards -->
       <div class="quick-actions">
+        <button class="qa-card" id="qaIntro" type="button" style="border-color:#c7c9ff;background:#f7f7ff;">
+          <div class="qa-ico" style="background:#e5e7ff;">🎤</div>
+          <div><div class="qa-title">Tự giới thiệu</div><div class="qa-sub">Trang riêng Hikari • PTIT</div></div>
+        </button>
         <button class="qa-card" id="qaAuto" type="button">
           <div class="qa-ico" style="background:#fdecef;">🎧</div>
-          <div><div class="qa-title">Nghe thụ động</div><div class="qa-sub">Phát liên tục toàn bộ</div></div>
+          <div><div class="qa-title">Nghe thụ động</div><div class="qa-sub">Phát liên tục 80 câu</div></div>
         </button>
         <button class="qa-card" id="qaFc" type="button">
-          <div class="qa-ico" style="background:#eef0ff;">🃏</div>
+          <div class="qa-ico" style="background:#ebf9f2;">🃏</div>
           <div><div class="qa-title">Thẻ vuốt</div><div class="qa-sub">Ôn nhanh trên điện thoại</div></div>
         </button>
         <button class="qa-card" id="qaQuiz" type="button">
-          <div class="qa-ico" style="background:#ebf9f2;">🎯</div>
+          <div class="qa-ico" style="background:#fff7db;">🎯</div>
           <div><div class="qa-title">Kiểm tra nghe</div><div class="qa-sub">Trắc nghiệm 4 đáp án</div></div>
-        </button>
-        <button class="qa-card" id="qaFav" type="button">
-          <div class="qa-ico" style="background:#fff7db;">★</div>
-          <div><div class="qa-title">Câu đã lưu</div><div class="qa-sub">${state.favorites.size} câu cần ôn kỹ</div></div>
         </button>
       </div>
 
       <!-- 9 Study Modules Grid -->
       <div class="section-heading">
-        <h3>📚 Lộ trình 9 chủ đề phỏng vấn</h3>
-        <span>${totalPhrases} mẫu câu</span>
+        <h3>📚 Lộ trình luyện phỏng vấn</h3>
+        <span>9 chủ đề • ${totalPhrases} câu</span>
       </div>
 
       <div class="topic-grid">
         ${INTERVIEW_SETS.map((s) => {
           const setHeard = s.phrases.filter((p) => state.heard.has(`p${s.id}_${String(p.num).padStart(2, "0")}`)).length;
           const setPct = Math.round((setHeard / s.phrases.length) * 100);
-          const badgeTxt = s.id === 0 ? "⭐ Tự giới thiệu" : `Phần ${s.id}`;
+          const badgeTxt = s.id === 0 ? "🎤 Tự giới thiệu" : `Phần ${s.id}`;
           return `
           <button class="topic-card ${s.featured ? "featured" : ""}" data-set="${s.id}" type="button">
             <div>
               <div class="topic-top">
                 <span class="topic-num" style="background:${s.color}">${badgeTxt}</span>
-                <span class="topic-count">${setHeard}/${s.phrases.length} câu</span>
+                <span class="topic-count">${s.id === 0 ? "Trọn bài + 6 câu" : `${setHeard}/${s.phrases.length} câu`}</span>
               </div>
               <div class="topic-title" style="margin-top:8px;">${s.title.replace(/^Phần \d+:\s*/, "")}</div>
               <div class="topic-desc" style="margin-top:3px;">${s.subtitle}</div>
@@ -624,41 +712,81 @@
       </div>
     `;
 
-    bindSelfIntroButtons(dashView);
-
     document.getElementById("kpiProgress").addEventListener("click", () => switchView("list", "all"));
     document.getElementById("kpiFav").addEventListener("click", () => switchView("list", "fav"));
     document.getElementById("kpiQuiz").addEventListener("click", () => switchView("quiz"));
 
+    document.getElementById("qaIntro").addEventListener("click", () => switchView("intro"));
     document.getElementById("qaAuto").addEventListener("click", () => {
       switchView("list", "all");
       if (state.list.length) playPhrase(state.list[0], { isAuto: true });
     });
-    document.getElementById("qaFc").addEventListener("click", () => switchView("flashcard", 0));
+    document.getElementById("qaFc").addEventListener("click", () => switchView("flashcard", 1));
     document.getElementById("qaQuiz").addEventListener("click", () => switchView("quiz"));
-    document.getElementById("qaFav").addEventListener("click", () => switchView("list", "fav"));
 
     dashView.querySelectorAll(".topic-card").forEach((card) => {
-      card.addEventListener("click", () => switchView("list", Number(card.dataset.set)));
+      card.addEventListener("click", () => {
+        const sid = Number(card.dataset.set);
+        if (sid === 0) switchView("intro");
+        else switchView("list", sid);
+      });
     });
   }
 
   // =========================================================================
-  // 2. RENDER TABS & STUDY LIST
+  // 2. DEDICATED SELF-INTRODUCTION PAGE (Only shown when clicked!)
+  // =========================================================================
+  function renderIntroPage() {
+    const introSet = INTERVIEW_SETS.find((s) => s.id === 0);
+    const introPhrases = state.list;
+
+    introView.innerHTML = `
+      <div class="page-back-row">
+        <button class="back-btn" id="introBackBtn" type="button">← Quay lại Tổng quan</button>
+        <span style="font-size:0.78rem;font-weight:800;color:var(--indigo-dark);">🎤 Trang riêng Tự giới thiệu</span>
+      </div>
+
+      ${renderSelfIntroCardHTML()}
+
+      <div class="section-heading" style="margin-top:6px;">
+        <h3>📖 Luyện chi tiết từng câu (${introPhrases.length} câu)</h3>
+        <span>Chạm từng câu để nghe & nhại theo</span>
+      </div>
+
+      <div class="card-grid" id="introCardsMount">
+        ${introPhrases.map((p) => buildPhraseCardHTML(p, false)).join("")}
+      </div>
+
+      <div class="tips-box">
+        <h3>💡 Mẹo trình bày bài Giới thiệu bản thân (自己紹介)</h3>
+        <ul>${introSet.tips.map((t) => `<li>${t}</li>`).join("")}</ul>
+        <div style="margin-top:10px;padding-top:8px;border-top:1px dashed var(--border);font-size:0.84rem;">
+          <strong style="color:var(--primary-dark);">🌸 ${introSet.cheer.jp}</strong> (${introSet.cheer.hira}) — ${introSet.cheer.vi}
+        </div>
+      </div>
+    `;
+
+    document.getElementById("introBackBtn").addEventListener("click", () => switchView("dashboard"));
+    bindSelfIntroButtons(introView);
+    bindPhraseCards(document.getElementById("introCardsMount"), introPhrases);
+  }
+
+  // =========================================================================
+  // 3. RENDER TABS & STUDY LIST (80 Interview Phrases)
   // =========================================================================
   function renderTabs() {
+    const interviewOnly = INTERVIEW_SETS.filter((s) => s.id !== 0);
     const items = [
-      ...INTERVIEW_SETS.map((s) => ({
+      ...interviewOnly.map((s) => ({
         k: s.id,
-        label: s.id === 0 ? "⭐ Tự giới thiệu" : `Phần ${s.id}`,
+        label: `Phần ${s.id}`,
         c: s.color,
-        featured: s.id === 0,
       })),
-      { k: "all", label: `Tất cả (${ALL_PHRASES.length})`, c: "#1f2433" },
+      { k: "all", label: `Tất cả (80)`, c: "#1f2433" },
       { k: "fav", label: `★ Lưu (${state.favorites.size})`, c: "#e6a700" },
     ];
     tabsEl.innerHTML = items.map((t) => `
-      <button class="set-tab ${t.featured ? "featured-tab" : ""} ${state.tab === t.k ? "active" : ""}" data-k="${t.k}" type="button">
+      <button class="set-tab ${state.tab === t.k ? "active" : ""}" data-k="${t.k}" type="button">
         <span class="tab-dot" style="background:${t.c}"></span>${t.label}
       </button>`).join("");
 
@@ -686,7 +814,7 @@
       color = "#e6a700";
       mascot = "bunny";
     } else if (typeof state.tab === "number") {
-      const s = INTERVIEW_SETS.find((x) => x.id === state.tab);
+      const s = INTERVIEW_SETS.find((x) => x.id === state.tab) || INTERVIEW_SETS[1];
       title = s.title;
       sub = s.subtitle;
       color = s.color;
@@ -720,114 +848,28 @@
   function renderList() {
     renderBanner();
 
-    // Show Full Continuous Speech card at the top of Phần 0 (Giới thiệu bản thân)
-    if (state.tab === 0 && !state.search.trim()) {
-      introFullMount.innerHTML = renderSelfIntroCardHTML(false);
-      bindSelfIntroButtons(introFullMount);
-    } else {
-      introFullMount.innerHTML = "";
-    }
-
     if (!state.list.length) {
       cardListEl.innerHTML = `<div class="tips-box" style="grid-column:1/-1;text-align:center;color:var(--muted);">Không có mẫu câu phù hợp. Thử đổi bộ lọc hoặc từ khóa tìm kiếm nhé!</div>`;
       tipsEl.innerHTML = "";
       return;
     }
 
-    cardListEl.innerHTML = state.list.map((p) => {
-      const fav = state.favorites.has(p.id);
-      const heard = state.heard.has(p.id);
-      const playing = state.playingId === p.id && state.isPlaying;
-      const spTxt = p.speaker === "candidate" ? "👤 Ứng viên" : "💼 Nhà tuyển dụng";
-      const setLabel = p.setId === 0 ? "Tự giới thiệu" : `P${p.setId}`;
-      return `
-      <article class="p-card ${playing ? "playing" : ""}" data-id="${p.id}">
-        <div>
-          <div class="card-top">
-            <div class="card-badges">
-              <span class="c-num" style="background:${p.setColor}">${p.num}</span>
-              ${typeof state.tab !== "number" ? `<span style="font-size:0.72rem;font-weight:700;color:var(--muted);">${setLabel}</span>` : ""}
-              <span class="c-speaker ${p.speaker}">${spTxt}</span>
-              ${heard ? `<span class="c-heard">✓ Đã nghe</span>` : ""}
-            </div>
-            <button class="fav-btn ${fav ? "active" : ""}" data-id="${p.id}" type="button">${fav ? "★" : "☆"}</button>
-          </div>
-
-          <div class="card-body">
-            <div class="scene-art ${p.gender === "male" ? "male" : ""}">
-              ${renderCharacterSceneSVG(p)}
-              <span class="prop-ico">${p.prop || "🌸"}</span>
-            </div>
-            <div>
-              <div class="jp-txt">${p.ruby}</div>
-              <div class="hira-pill"><span class="hira-tag">ひらがな</span>${p.hira}</div>
-              <div class="romaji-txt">(${p.romaji})</div>
-              <div class="vi-txt">${p.vi}</div>
-            </div>
-          </div>
-
-          <div class="ctx-box"><strong>📌 Ngữ cảnh:</strong> ${p.context}</div>
-        </div>
-
-        <div class="card-actions">
-          <button class="btn-play" data-id="${p.id}" type="button">🔊 Nghe</button>
-          <button class="btn-slow" data-id="${p.id}" type="button">🐢 0.7x</button>
-          <button class="btn-voice" data-id="${p.id}" data-g="female" type="button" title="Giọng Nữ">👩</button>
-          <button class="btn-voice" data-id="${p.id}" data-g="male" type="button" title="Giọng Nam">👨</button>
-        </div>
-      </article>`;
-    }).join("");
-
-    cardListEl.querySelectorAll(".p-card").forEach((c) => {
-      c.addEventListener("click", (e) => {
-        if (e.target.closest("button")) return;
-        c.classList.toggle("revealed");
-        playPhrase(state.list.find((x) => x.id === c.dataset.id), { isAuto: false });
-      });
-    });
-
-    cardListEl.querySelectorAll(".btn-play").forEach((b) => {
-      b.addEventListener("click", (e) => {
-        e.stopPropagation();
-        playPhrase(state.list.find((x) => x.id === b.dataset.id), { isAuto: false });
-      });
-    });
-
-    cardListEl.querySelectorAll(".btn-slow").forEach((b) => {
-      b.addEventListener("click", (e) => {
-        e.stopPropagation();
-        playPhrase(state.list.find((x) => x.id === b.dataset.id), { rate: 0.7, isAuto: false });
-      });
-    });
-
-    cardListEl.querySelectorAll(".btn-voice").forEach((b) => {
-      b.addEventListener("click", (e) => {
-        e.stopPropagation();
-        playPhrase(state.list.find((x) => x.id === b.dataset.id), { genderOverride: b.dataset.g, isAuto: false });
-      });
-    });
-
-    cardListEl.querySelectorAll(".fav-btn").forEach((b) => {
-      b.addEventListener("click", (e) => {
-        e.stopPropagation();
-        const id = b.dataset.id;
-        if (state.favorites.has(id)) { state.favorites.delete(id); toast("Đã bỏ lưu"); }
-        else { state.favorites.add(id); toast("★ Đã lưu câu này"); }
-        saveSet("nihongo_mobile_favs", state.favorites);
-        renderAll();
-      });
-    });
+    const showSetBadge = typeof state.tab !== "number";
+    cardListEl.innerHTML = state.list.map((p) => buildPhraseCardHTML(p, showSetBadge)).join("");
+    bindPhraseCards(cardListEl, state.list);
 
     if (typeof state.tab === "number") {
       const s = INTERVIEW_SETS.find((x) => x.id === state.tab);
-      tipsEl.innerHTML = `
-        <div class="tips-box">
-          <h3>💡 Mẹo nhỏ phỏng vấn (${s.id === 0 ? "Giới thiệu bản thân" : "Phần " + s.id})</h3>
-          <ul>${s.tips.map((t) => `<li>${t}</li>`).join("")}</ul>
-          <div style="margin-top:10px;padding-top:8px;border-top:1px dashed var(--border);font-size:0.84rem;">
-            <strong style="color:var(--primary-dark);">🌸 ${s.cheer.jp}</strong> (${s.cheer.hira}) — ${s.cheer.vi}
-          </div>
-        </div>`;
+      if (s) {
+        tipsEl.innerHTML = `
+          <div class="tips-box">
+            <h3>💡 Mẹo nhỏ phỏng vấn (Phần ${s.id})</h3>
+            <ul>${s.tips.map((t) => `<li>${t}</li>`).join("")}</ul>
+            <div style="margin-top:10px;padding-top:8px;border-top:1px dashed var(--border);font-size:0.84rem;">
+              <strong style="color:var(--primary-dark);">🌸 ${s.cheer.jp}</strong> (${s.cheer.hira}) — ${s.cheer.vi}
+            </div>
+          </div>`;
+      }
     } else {
       tipsEl.innerHTML = "";
     }
@@ -1008,11 +1050,13 @@
     if (showTabs) renderTabs();
 
     dashView.classList.toggle("hidden", state.view !== "dashboard");
+    introView.classList.toggle("hidden", state.view !== "intro");
     listView.classList.toggle("hidden", state.view !== "list");
     fcView.classList.toggle("hidden", state.view !== "flashcard");
     quizView.classList.toggle("hidden", state.view !== "quiz");
 
     if (state.view === "dashboard") renderDashboard();
+    else if (state.view === "intro") renderIntroPage();
     else if (state.view === "list") renderList();
     else if (state.view === "flashcard") renderFlashcard();
     else renderQuiz();

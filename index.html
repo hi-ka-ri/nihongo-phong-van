@@ -90,18 +90,20 @@
     <!-- 1. Dashboard View -->
     <section id="dashView"></section>
 
-    <!-- 2. Study List View -->
+    <!-- 2. Dedicated Self-Introduction Page -->
+    <section id="introView" class="hidden"></section>
+
+    <!-- 3. Study List View (80 phrases) -->
     <section id="listView" class="hidden">
       <div class="set-banner" id="banner"></div>
-      <div id="introFullMount"></div>
       <div class="card-grid" id="cardList"></div>
       <div id="tips"></div>
     </section>
 
-    <!-- 3. Swipeable Flashcard View -->
+    <!-- 4. Swipeable Flashcard View -->
     <section id="fcView" class="hidden"></section>
 
-    <!-- 4. Listening Quiz View -->
+    <!-- 5. Listening Quiz View -->
     <section id="quizView" class="hidden"></section>
   </main>
 
@@ -123,8 +125,11 @@
       <button class="nav-btn active" data-view="dashboard" type="button">
         <span class="ico">🏠</span><span>Tổng quan</span>
       </button>
+      <button class="nav-btn" data-view="intro" type="button">
+        <span class="ico">🎤</span><span>Giới thiệu</span>
+      </button>
       <button class="nav-btn" data-view="list" type="button">
-        <span class="ico">📖</span><span>Luyện câu</span>
+        <span class="ico">📖</span><span>80 Câu</span>
       </button>
       <button class="nav-btn" data-view="flashcard" type="button">
         <span class="ico">🃏</span><span>Thẻ vuốt</span>
